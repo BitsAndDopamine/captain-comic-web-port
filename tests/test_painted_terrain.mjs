@@ -1,0 +1,155 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { PaintedTerrain, validPaintedCollision } from '../web/src/painted_terrain.js';
+import { Player } from '../web/src/player.js';
+import { Game } from '../web/src/main.js';
+import { doorAtPlayer, doorArrival, drawDoorOpening } from '../web/src/doors.js';
+
+const json = name => JSON.parse(readFileSync(new URL(`../web/assets/${name}.json`, import.meta.url)));
+const config = json('mechanics').playerPhysics;
+const collision = solids => ({ version: 1, solids, doors: [] });
+const world = data => ({ area: 'FOREST', paintedTerrain: new PaintedTerrain(data), stripData: { leftStrip: null, rightStrip: 1 } });
+const player = (x, feet) => new Player(x + 2, feet - 15, config, { w: 16, h: 32 });
+
+test('painted collision validates bounded geometry without modifying the original tile mask', () => {
+  const data = collision([[0, 140.25, 2048, 19.75, 'ground']]);
+  assert.equal(validPaintedCollision(data, 2048, 160), true);
+  for (const bad of [collision([[-1, 140, 2048, 20, 'ground']]), collision([[0, NaN, 20, 20, 'wood']]),
+    collision([[0, 150, 20, 20, 'wood']]), { ...data, doors: [{ slot: 0, x: 0, y: 0, w: 999, h: 32 }] }]) {
+    assert.equal(validPaintedCollision(bad, 2048, 160), false);
+  }
+});
+
+test('player lands exactly on the unmodified painted fractional-height ledge', () => {
+  const data = collision([[100, 91.5, 50, 8, 'ledge']]), before = JSON.stringify(data);
+  const p = player(104, 80); p.vertical.airborne = true; p.vertical.velocity = 16; p.vertical.boostCounter = 1;
+  p.tick({}, world(data));
+  assert.equal(p.y + p.h, 91.5); assert.equal(p.onGround, true); assert.equal(p.vertical.velocity, 0);
+  p.tick({}, world(data)); assert.equal(p.y + p.h, 91.5, 'standing does not fall back to the DOS 8px grid');
+  assert.equal(JSON.stringify(data), before);
+});
+
+test('painted movement retains turn-before-walk, original jump clock and a solid wall', () => {
+  const w = world(collision([[0, 140, 2048, 20, 'ground'], [170, 64, 20, 76, 'wood']]));
+  const p = player(100, 140); p.onGround = true;
+  p.tick({ left: true }, w); assert.equal(p.x, 102); assert.equal(p.facing, -1);
+  p.tick({ left: true }, w); assert.equal(p.x, 94);
+  p.sampleInput({ jump: true, jumpPressed: true }); p.tick({ jump: true }, w);
+  assert.equal(p.y + p.h, 132, 'first DOS jump displacement is still eight pixels');
+  const blocked = player(152, 140); blocked.onGround = true; blocked.tick({ right: true }, w);
+  assert.equal(blocked.x + blocked.w, 170, 'stops at the actual painted wall edge');
+});
+
+test('painted terrain sweeps prevent tunnelling through thin platforms and ceilings', () => {
+  const t = new PaintedTerrain(collision([[50, 85.25, 50, 2, 'ledge']]));
+  assert.deepEqual(t.vertical(60, 32, 12, 32, 40), { y: 53.25, hit: true });
+  assert.deepEqual(t.vertical(60, 100, 12, 32, -40), { y: 87.25, hit: true });
+});
+
+test('painted collision keeps the original 56px jump and 72px Boots boost', () => {
+  const w = world(collision([[0, 140, 2048, 20, 'ground']]));
+  for (const boots of [false, true]) {
+    const p = player(100, 140); let highest = 140;
+    p.sampleInput({ jump: true, jumpPressed: true }, boots);
+    for (let i = 0; i < 18; i++) { p.tick({ jump: true }, w, boots); highest = Math.min(highest, p.y + p.h); }
+    assert.equal(140 - highest, boots ? 72 : 56);
+  }
+});
+
+test('switching terrain can resolve an overlap without trapping the player inside a painted stem', () => {
+  const t = new PaintedTerrain(collision([[0, 140, 2048, 20, 'ground'], [100, 90, 16, 50, 'wood']]));
+  const p = t.resolve(99, 112, 12, 32);
+  assert.equal(p.moved, true); assert.equal(t.overlaps(p.x, p.y, 12, 32), false);
+});
+
+function assetsFixture() {
+  const assets = Object.fromEntries(['areas', 'world', 'mechanics', 'startup', 'sprites'].map(name => [name, json(name)]));
+  assets.levels = {}; assets.tiles = {};
+  for (const area of assets.world.areas) { assets.levels[area.area] = json(`levels/${area.area}`); assets.tiles[area.area] = json(`tiles/${area.area}`); }
+  return assets;
+}
+
+test('art-first collision is opt-in, survives strip loads and uses practice scores', () => {
+  const assets = assetsFixture(), original = JSON.stringify([assets.levels, assets.tiles, assets.world]);
+  const g = new Game(assets), h = new Game(assets);
+  const scenes = new Map([['FOREST:0', { collision: collision([[0, 132.5, 2048, 27.5, 'ground']]) }],
+    ['FOREST:1', { collision: collision([[0, 139.25, 2048, 20.75, 'ground']]) }]]);
+  g.setPaintedScenes(scenes);
+  assert.ok(g.world.paintedTerrain); assert.equal(g.practice, true); assert.equal(h.world.paintedTerrain, null);
+  assert.equal(g.world.solidAtPx(100, 133), true);
+  g.loadStrip(1); assert.equal(g.world.solidAtPx(100, 139), false); assert.equal(g.world.solidAtPx(100, 140), true);
+  g.setPaintedScenes(null); assert.equal(g.world.paintedTerrain, null);
+  for (let r = 0; r < 10; r++) for (let c = 0; c < 128; c++) assert.equal(Boolean(g.world.tile(c, r)), Boolean(g.world.solid[g.world.strip[r * 128 + c]]));
+  assert.equal(JSON.stringify([assets.levels, assets.tiles, assets.world]), original);
+  assert.equal(g.practice, true, 'disabling the variant does not move an adapted run onto the original board');
+});
+
+test('toggling the skin in an unpainted area does not move the player or alter original collisions', () => {
+  const g = new Game(assetsFixture()); g.areaIdx = g.areaNames.indexOf('LAKE'); g.loadStrip(0);
+  const before = JSON.stringify(g.player); g.setPaintedScenes(new Map());
+  assert.equal(JSON.stringify(g.player), before); assert.equal(g.world.paintedTerrain, null); assert.equal(g.practice, false);
+});
+
+test('painted doors interact, arrive and animate at the existing painted frame, not a warped background', () => {
+  const door = { painting: true, x: 1917.5, y: 96.25, w: 22.25, h: 30.5, slot: 0 };
+  const p = { w: 12, h: 15 }; Object.assign(p, doorArrival(p, { w: 16, h: 32 }, door));
+  assert.equal(doorAtPlayer(p, { w: 16, h: 32 }, [door], true), door);
+  assert.equal(doorAtPlayer(p, { w: 16, h: 32 }, [door], false), null);
+  const calls = [], ctx = { fillRect: (...a) => calls.push(a), drawImage() {} };
+  drawDoorOpening(ctx, { img: {}, cols: 16 }, [48, 49, 48, 49], door, { opening: true, shutters: false }, { x: 7, y: 7 }, 1852, 0);
+  assert.deepEqual(calls[0].slice(2), [22.25, 30.5]);
+  assert.deepEqual(calls[0].slice(0, 2), [72.5, 103.25]);
+});
+
+test('a full jump may rise past the strip top so a painted trunk taller than the DOS map stays reachable', () => {
+  const w = world(collision([[0, 140, 2048, 20, 'ground'], [100, 46.75, 24, 12, 'ledge'], [124, 25.75, 17, 118, 'wood']]));
+  const p = player(104, 46.75); p.onGround = true; p.sampleInput({ jump: true, jumpPressed: true });
+  let highest = 46.75;
+  for (let i = 0; i < 18; i++) { p.tick({ jump: true }, w); highest = Math.min(highest, p.y + p.h); }
+  assert.equal(46.75 - highest, 56, 'unclamped DOS jump height');
+  assert.ok(highest < 25.75, 'apex clears the painted trunk top');
+});
+
+test('every painted door can be reached on foot and is usable there', () => {
+  const manifest = json('remastered/manifest'), sprite = { w: 16, h: 32 };
+  const walk = (terrain, w, startX, ground, side, centre) => {
+    const p = player(startX - 6, ground); p.onGround = true; p.facing = -side;
+    // DOS steps are 8px, so stopping within half a step always lands on the door.
+    for (let i = 0; i < 40 && Math.abs(p.x + p.w / 2 - centre) > 4; i++) p.tick({ [side < 0 ? 'right' : 'left']: true }, w);
+    return p;
+  };
+  const checked = { FOREST: 0, LAKE: 0, SPACE: 0 };
+  for (const scene of manifest.scenes) for (const door of scene.collision.doors) {
+    const terrain = new PaintedTerrain(scene.collision), w = { area: scene.area, paintedTerrain: terrain, stripData: { leftStrip: null, rightStrip: null } };
+    const centre = door.x + door.w / 2, sill = door.sill ?? door.y + door.h, label = `${scene.area} strip ${scene.strip} door ${door.slot}`;
+    let sides = 0;
+    for (const side of [-1, 1]) {
+      let startX = null, ground = null;
+      if (scene.area === 'FOREST') {   // stoops are climbed from the grass
+        startX = Math.round(centre + side * 60); ground = terrain.support(startX, 12, 100, 160, 150);
+        assert.notEqual(ground, null, `${label}: ground near the door`);
+      } else {                         // piers and decks: walk along the platform the door stands on
+        for (let d = 60; d >= 20 && startX === null; d -= 4) {
+          const x = Math.round(centre + side * d);
+          let level = true;
+          for (let k = 0; k <= d; k += 4) if (terrain.support(Math.round(centre + side * k) - 6, 12, sill - .6, sill + .6, sill) === null) level = false;
+          if (level) { startX = x; ground = sill; }
+        }
+        if (startX === null && terrain.rects.some(r => r[4] === 'stair' && Math.abs(r[0] + r[2] / 2 - centre) < 3)) {
+          // A stoop (e.g. the rocket stairs) is climbed from the deck below it.
+          startX = Math.round(centre + side * 40); ground = terrain.support(startX - 6, 12, sill, sill + 40, sill + 20);
+          if (ground === null) startX = null;
+        }
+        if (startX === null) continue;
+      }
+      const p = walk(terrain, w, startX, ground, side, centre); sides++;
+      assert.ok(Math.abs(p.x + p.w / 2 - centre) <= 6, `${label}: walked to the door from the ${side < 0 ? 'left' : 'right'}`);
+      assert.ok(Math.abs(p.y + p.h - sill) <= .6, `${label}: standing on the sill (${p.y + p.h} vs ${sill})`);
+      assert.ok(doorAtPlayer(p, sprite, [{ ...door, painting: true }], true), `${label}: door usable from the ${side < 0 ? 'left' : 'right'}`);
+    }
+    assert.ok(sides >= (scene.area === 'FOREST' ? 2 : 1), `${label}: reachable on foot`);
+    checked[scene.area] += sides;
+  }
+  assert.ok(checked.FOREST >= 6); assert.ok(checked.LAKE >= 3); assert.ok(checked.SPACE >= 2);
+});

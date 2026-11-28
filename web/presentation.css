@@ -1,4 +1,4 @@
-/* Presentation only: canvas bitmap and the game clock remain 320x200 / DOS ticks. */
+/* Logical coordinates stay 320x200 / DOS ticks. Remastered uses a 4x backing store. */
 html, body { background: #000; color: #aaa; }
 body { grid-template-columns: minmax(0, 1fr); }
 #game-shell { box-sizing: border-box; min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 8px; }
@@ -45,6 +45,57 @@ button:focus-visible, input:focus-visible { outline: 3px solid #ff5; outline-off
 #controller-options input { width: 24px; height: 24px; accent-color: #00a; }
 #controller-options select { width: 100%; min-width: 0; padding: 6px; border: 3px solid; border-color: #555 #fff #fff #555; border-radius: 0; background: #000; color: #fff; font: inherit; }
 #controller-options select:focus-visible { outline: 3px solid #ff5; outline-offset: 2px; }
+/* Terminal face for the Remastered notice pages: bundled in web/fonts (SIL OFL, licence alongside), never
+   linked from another site. Only fetched once a rule below actually uses it. */
+@font-face { font-family: 'VT323'; src: url('fonts/VT323-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+/* Opt-in cassette-futurist skin. Original mode keeps its exact EGA styling. */
+body.remastered-page { background: #1d1e20; color: #dcdcd4; }
+#game-shell.remastered-mode canvas { image-rendering: auto; }
+#game-shell.remastered-mode footer, #game-shell.remastered-mode .input-setup-panel {
+  background: #bcbcb7; color: #1d2022; border-color: #e6e6e0 #66676a #66676a #e6e6e0;
+}
+#game-shell.remastered-mode #game-hint, #game-shell.remastered-mode #startup-text {
+  background: #0e1c1f; color: #d6dcd4; border-color: #5a5c5f #dfdfd9 #dfdfd9 #5a5c5f;
+}
+#game-shell.remastered-mode button {
+  background: #c9c9c4; color: #1d2022; border-color: #efefea #6a6b6e #6a6b6e #efefea;
+  box-shadow: inset -1px -1px 0 #3a3c3f; letter-spacing: .03em;
+}
+#game-shell.remastered-mode button:is(:active, [aria-pressed='true']) { background: #d9722c; color: #fff3d8; border-color: #6a3a1c #f2b27a #f2b27a #6a3a1c; }
+#game-shell.remastered-mode button:disabled { background: #8a8c90; color: #d4d5d2; }
+#game-shell.remastered-mode #touch-controls .touch-primary { background: #315b60; color: #f3e9cb; }
+#game-shell.remastered-mode #touch-controls .touch-fire { background: #ac5b31; color: #fff0c8; }
+#game-shell.remastered-mode #touch-controls button.is-held { background: #d7944e; color: #152c2d; }
+#game-shell.remastered-mode #repo-link { color: #99d5c6; }
+#game-shell.remastered-mode #input-setup { background: #1d1e20; }
+#game-shell.remastered-mode #scores-screen { color: #f3cd85; }
+#game-shell.remastered-mode #score-entry { background: #11282a; }
+#game-shell.remastered-mode #score-name { background: #102326; color: #eee6c5; }
+#game-shell.remastered-mode #scores-title { color: #eee5c4; }
+#game-shell.remastered-mode #remastered-toggle::before { content: '\25a0  '; color: #ffc878; }
+#game-shell.remastered-mode footer {
+  position: relative; padding: 14px 10px 10px; background: #b2b2ad;
+  border-width: 2px; border-color: #e6e6e0 #66676a #66676a #e6e6e0;
+  box-shadow: inset 0 0 0 2px #8b8c8f, inset 0 0 0 4px #c2c2bd;
+}
+#game-shell.remastered-mode button { border-width: 2px; }
+#game-shell.remastered-mode footer button { min-height: 36px; }
+#game-shell.remastered-mode :is(button, input, select):focus-visible { outline-color: #83d8c5; }
+#game-shell.remastered-mode.touch-mode footer { padding: 10px 6px 6px; }
+#game-shell.remastered-mode.touch-mode footer button { min-height: 44px; }
+#game-shell.remastered-mode #input-setup h2,
+#game-shell.remastered-mode #input-setup-help,
+#game-shell.remastered-mode #input-setup-message { background: #0e1c1f; color: #e1e1da; }
+#game-shell.remastered-mode #input-setup-message { color: #efb76e; }
+#game-shell.remastered-mode.touch-mode #scores-screen { background: #b2b2ad; }
+#game-shell.remastered-mode #score-rows { background: #10262a; border-color: #476b60; }
+#game-shell.remastered-mode #score-rows .score-name { color: #a8d7c5; }
+#game-shell.remastered-mode #score-rows li > :last-child { color: #efb76e; }
+#game-shell.remastered-mode #score-storage { color: #203d38; }
+#game-shell.remastered-mode.touch-mode #score-storage { color: #203d38; }
+#game-shell.remastered-mode #score-entry label { color: #83d8c5; }
+#game-shell.remastered-mode #score-entry p { color: #efb76e; }
+#game-shell.remastered-mode #controller-options select { background: #0e1c1f; color: #e1e1da; }
 body.expanded-game { overflow: hidden; }
 #game-shell:is(:fullscreen, :-webkit-full-screen, .is-expanded) {
   width: 100%; max-width: none; height: var(--view-height, 100dvh);
@@ -112,4 +163,15 @@ body.expanded-game { overflow: hidden; }
   .touch-mode #touch-controls button { font-size: 14px; }
   .touch-mode #touch-controls .touch-primary { font-size: 18px; }
   .touch-mode #touch-controls .touch-directions button { font-size: 30px; }
+}
+/* Startup notice and registration pages: same wording and 80x25 layout, shown as amber text on a dark
+   recessed screen inside the grey plastic housing. */
+#game-shell.remastered-mode #startup-text {
+  border: 1.8cqw solid #bcbcb7; border-color: #d6d6d0 #7b7c7f #7b7c7f #d6d6d0; padding: 1.2cqw;
+  background: #0b1719; color: #efb76e;
+  box-shadow: inset 0 0 0 .3cqw #4c4e51, inset 0 0 5cqw rgba(0, 0, 0, .75);
+}
+#game-shell.remastered-mode #startup-copy {
+  font: 2.6cqw/.86 'VT323', ui-monospace, monospace; letter-spacing: .01em;
+  text-shadow: 0 0 .45cqw rgba(239, 183, 110, .5);
 }

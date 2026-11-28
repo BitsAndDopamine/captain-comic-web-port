@@ -2,7 +2,9 @@
 const TOOLS = ['key', 'boots', 'wand', 'lantern', 'corkscrew'];
 const INVENTORY = new Set([...TOOLS, 'gems', 'crown', 'gold']);
 
-export function parseTestOptions(search, mechanics) {
+import { findDoor } from './door_ids.js';
+
+export function parseTestOptions(search, mechanics, world = null) {
   const params = new URLSearchParams(search);
   const requested = new Set(params.getAll('items').flatMap(value =>
     value.split(',').map(item => item.trim().toLowerCase())).filter(Boolean));
@@ -23,6 +25,7 @@ export function parseTestOptions(search, mechanics) {
     weapon: number('weapon', mechanics.fireball.maxEnergy, colas > 0 ? mechanics.fireball.maxEnergy : null),
     shield: number('shield', mechanics.lives.shieldCap, requested.has('shield') ? mechanics.lives.shieldCap : null),
     skipIntro: ['1', 'true'].includes(params.get('skipIntro')?.trim().toLowerCase()),
+    door: world ? findDoor(world, params.get('door')) : null,
   };
 }
 

@@ -9,7 +9,8 @@ export const cleanName = name => String(name ?? '').replace(/[^\x20-\x7e]|\$/g, 
 const boardName = board => board === 'practice' ? 'practice' : 'normal';
 
 export function isPracticeSetup(options) {
-  return Boolean(options && (options.items.length || ['colas', 'weapon', 'shield'].some(key => options[key] !== null)));
+  return Boolean(options && (options.items.length || options.door
+    || ['colas', 'weapon', 'shield'].some(key => options[key] !== null)));
 }
 
 export class HighScores {

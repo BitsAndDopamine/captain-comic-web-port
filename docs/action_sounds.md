@@ -64,3 +64,29 @@ context; it does not leak a new context for each run.
 F1 enables sound, F2 disables it; the footer Sound button toggles the same setting.
 `window.__audio` exposes the controller for inspection. Unit tests cover event
 mapping, priority replacement/rejection, expiry, stop/mute and life-system events.
+
+## Remastered: 1980s synth voices (same cues, nothing added)
+
+With **Remastered** on, the 14 original cues (the opening/ending theme and the 13 action sounds) are
+played in 1980s-synth voices instead of the PC-speaker square wave. Original mode is unchanged. The
+Remastered pack adds **no** new sounds and **no** background music: the game has no music while playing,
+as in 1988, and still does not.
+
+- `tools/synth80s.py` is a small numpy synthesizer (band-limited saw/pulse oscillators, supersaw and brass
+  voices, FM bell, plucks, filter sweeps, delay and reverb). `tools/synth_effects.py` renders each cue from
+  the original note list in `web/assets/audio/sounds.json`, so pitches, order and timing match the EXE:
+  door = a filtered saw sweep, shield damage and death = low pulse thuds, pickup = a bell/pluck arpeggio
+  (D F# A D), extra life / strip change / Game Over = the original notes on brass or strings, and so on.
+  The opening theme is the exact 67-note melody (one octave up) on layered brass/supersaw with echo and
+  reverb, with no added drums, bass or chords.
+- `tools/export_synth_audio.py` (run by the normal exporter, cached by source hash) writes stereo 16-bit
+  32 kHz WAVs and a manifest to `web/assets/remastered/audio/` (about 5 MB, generated and git-ignored).
+- **Priority rule unchanged:** the single channel still ends a cue at the *original* duration
+  (`nominal`), not at the synth buffer length, so a reverb tail never blocks a later shot. The tail keeps
+  ringing until the same or a higher-priority cue replaces it. `SoundChannel.play(..., duration)` carries this.
+- `GameAudio.setSynth(enabled)` follows the Remastered toggle (it also starts fetching early when the saved
+  preference is on). A missing or undecodable synth buffer falls back to the PC-speaker cue.
+- Tests: `tests/test_synth_audio.py` (levels, durations, original pitches in every melodic cue, all 67 theme
+  notes present, nothing exported beyond the 14 cues) and `tests/test_synth_voices.mjs`.
+- I cannot listen to audio, so the voices were verified by measurement (pitch, timing, level, spectrum),
+  not by ear. Tune levels or timbres in `synth_effects.py` if something sounds off.

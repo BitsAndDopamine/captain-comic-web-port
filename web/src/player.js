@@ -1,6 +1,7 @@
 // Player update recovered from 0x1698..0x1a92. Terrain/motion use 8px sprite units.
 import { VerticalMotion } from './vertical_motion.js';
 import { spritePosition, placeSprite } from './items.js';
+import { paintedPlayerTick } from './painted_terrain.js?v=7-art-first';
 
 export const initialCamera = x => Math.max(0, Math.min(232, Math.floor(x / 8) - 11)) * 8;
 
@@ -60,6 +61,10 @@ export class Player {
 
   tick(input, world, boots = false, cameraX = this.cameraX) {
     if (!this.vertical || this.dead) return;
+    if (world.paintedTerrain) {
+      paintedPlayerTick(this, input, world, cameraX, boots);
+      return;
+    }
     const config = this.vertical.config;
     this.cameraX = cameraX;
     this.pendingStrip = null;

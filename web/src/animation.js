@@ -37,6 +37,15 @@ export class AnimationMode {
   }
 }
 
+// Pressing the remaster button always brings the 30 FPS presentation along when it turns the remaster on.
+// Turning the remaster off leaves the animation choice alone. Returns true when the animation was switched.
+export async function toggleRemasterWithSmooth(remastered, animationMode) {
+  await remastered.toggle();
+  if (!remastered.enabled || animationMode.smooth) return false;
+  animationMode.set('30fps');
+  return true;
+}
+
 const phase = game => game.doorTransition ? `door:${game.doorTransition.stage}`
   : game.deathTransition ? `death:${game.deathTransition.stage}`
   : game.victory?.active ? `victory:${game.victory.stage}` : 'play';

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { AnimationMode, VisualTimeline, ANIMATION_STORAGE_KEY } from '../web/src/animation.js';
+import { AnimationMode, VisualTimeline, ANIMATION_STORAGE_KEY, toggleRemasterWithSmooth } from '../web/src/animation.js';
 import { Game } from '../web/src/main.js';
 import { doorArrival } from '../web/src/doors.js';
 
@@ -167,4 +167,33 @@ test('30 FPS retains exactly the same artwork frames and HUD states at each orig
     assert.deepEqual(b.calls, a.calls, `artwork at step ${n}`);
     a.calls.length = 0; b.calls.length = 0;
   }
+});
+
+test('turning the slop remaster on also turns on 30 FPS; turning it off leaves the animation alone', async () => {
+  const storage = memory(), animation = new AnimationMode(storage);
+  const remaster = { enabled: false, async toggle() { this.enabled = !this.enabled; } };
+  assert.equal(animation.smooth, false);
+  assert.equal(await toggleRemasterWithSmooth(remaster, animation), true);
+  assert.equal(remaster.enabled, true); assert.equal(animation.smooth, true);
+  assert.equal(storage.getItem(ANIMATION_STORAGE_KEY), '30fps', 'the choice is remembered like the footer toggle');
+  assert.equal(await toggleRemasterWithSmooth(remaster, animation), false);
+  assert.equal(remaster.enabled, false); assert.equal(animation.smooth, true, 'switching the remaster off keeps 30 FPS');
+  animation.set('original');                       // the user may switch the animation off again afterwards
+  assert.equal(await toggleRemasterWithSmooth(remaster, animation), true);
+  assert.equal(animation.smooth, true, 'every time the remaster is turned on, 30 FPS comes with it');
+});
+
+test('a failed remaster load does not touch the animation mode', async () => {
+  const animation = new AnimationMode(memory());
+  const failing = { enabled: false, async toggle() { this.enabled = false; } };
+  assert.equal(await toggleRemasterWithSmooth(failing, animation), false);
+  assert.equal(animation.smooth, false);
+});
+
+test('the footer button is labelled "Slop remaster" in the page and the script', () => {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="remastered-toggle"[^>]*>Slop remaster<\/button>/);
+  const main = readFileSync(new URL('../web/src/main.js', import.meta.url), 'utf8');
+  assert.match(main, /'Slop remaster…'/); assert.match(main, /'Slop remaster unavailable'/);
+  assert.doesNotMatch(main, /textContent = [^;]*'Remastered/);
 });

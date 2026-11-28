@@ -4,12 +4,12 @@ export class SoundChannel {
     this.backend = backend;
     this.current = null;
   }
-  play(id, buffer, priority, volume = 0.4) {
+  play(id, buffer, priority, volume = 0.4, duration = buffer.duration) {
     const now = this.backend.currentTime;
     if (this.current && now < this.current.endsAt && this.current.priority > priority) return false;
     this.stop();
     const source = this.backend.start(buffer, volume);
-    this.current = { id, priority, endsAt: now + buffer.duration, source };
+    this.current = { id, priority, endsAt: now + duration, source };
     return true;
   }
   stop() {
@@ -30,6 +30,9 @@ export class GameAudio {
     this.pending = null;
     this.buffers = new Map();
     this.epoch = 0;
+    this.synth = false;            // Remastered: 1980s-synth voices for the original cues
+    this.synthBuffers = new Map();
+    this.synthManifest = null; this.synthBytes = null; this.synthLoading = null;
     this.ready = this.preload().catch(() => { this.failed = true; return false; });
   }
   async preload() {
@@ -37,6 +40,7 @@ export class GameAudio {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Audio manifest HTTP ${response.status}`);
     this.manifest = await response.json();
+    this.nominal = new Map(this.manifest.sounds.map(sound => [sound.id, sound.durationSeconds]));
     this.bytes = new Map(await Promise.all(this.manifest.sounds.map(async sound => {
       const response = await fetch(new URL(sound.file, url));
       if (!response.ok) throw new Error(`Audio ${sound.file} HTTP ${response.status}`);
@@ -69,6 +73,9 @@ export class GameAudio {
             },
           });
           this.bytes.clear();
+          // A cue requested during startup (the title theme) should already use the synth voice.
+          if (this.synth && this.synthLoading) await Promise.race([this.synthLoading, new Promise(done => setTimeout(done, 3000))]);
+          await this.decodeSynth();
           const pending = this.pending;
           this.pending = null;
           if (pending && pending.epoch === this.epoch) this.request(pending.request);
@@ -91,9 +98,12 @@ export class GameAudio {
       return false;
     }
     if (!binding) return false;
-    const buffer = this.buffers.get(binding.soundId);
-    if (!buffer || this.context.state !== 'running') return false;
-    return this.channel.play(binding.soundId, buffer, binding.priority, request.volume);
+    const original = this.buffers.get(binding.soundId);
+    if (!original || this.context.state !== 'running') return false;
+    // The synth voice follows the original cue's length for the priority rule; only its tail rings on.
+    const synth = this.synth ? this.synthBuffers?.get(binding.soundId) : null;
+    const nominal = this.nominal?.get(binding.soundId) ?? original.duration;
+    return this.channel.play(binding.soundId, synth ?? original, binding.priority, request.volume, nominal);
   }
   playEvent(event) { return this.request({ event }); }
   play(id, { priority, volume = 0.4 } = {}) {
@@ -108,6 +118,35 @@ export class GameAudio {
   setEnabled(enabled) {
     this.enabled = enabled;
     if (!enabled) this.stop();
+  }
+  // ---- Remastered: 1980s-synth voices of the original cues (no new sounds or music) ---------------
+  setSynth(enabled) {
+    this.synth = Boolean(enabled);
+    if (this.synth) this.ensureSynth();
+  }
+  ensureSynth() {
+    if (this.synthLoading) return this.synthLoading;
+    const url = new URL('../assets/remastered/audio/sounds.json', import.meta.url);
+    this.synthLoading = (async () => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`Synth audio manifest HTTP ${response.status}`);
+      this.synthManifest = await response.json();
+      this.synthBytes = new Map(await Promise.all(this.synthManifest.sounds.map(async sound => {
+        const reply = await fetch(new URL(sound.file, url));
+        if (!reply.ok) throw new Error(`Synth audio ${sound.file} HTTP ${reply.status}`);
+        return [sound.id, await reply.arrayBuffer()];
+      })));
+      await this.decodeSynth();
+    })().catch(() => { this.synthManifest = null; });   // Missing pack: stay on the original voices.
+    return this.synthLoading;
+  }
+  decodeSynth() {
+    if (!this.context || !this.synthBytes) return this.synthDecoding ?? Promise.resolve();
+    const bytes = this.synthBytes; this.synthBytes = null;
+    this.synthDecoding = Promise.all([...bytes].map(async ([id, data]) => {
+      try { this.synthBuffers.set(id, await this.context.decodeAudioData(data)); } catch { /* keep the original cue */ }
+    }));
+    return this.synthDecoding;
   }
   close() {
     this.stop();

@@ -76,6 +76,115 @@
   `captain-comic.animation.v1` persists mode; `__animationMode` exposed. See
   `docs/animation_modes.md` and `tests/test_animation.mjs`. Keep core Fireball
   tick/draw behavior original; optional smoothing belongs to `VisualTimeline`.
+- USER: the footer button text is "Slop remaster" (unfinished mode; ids/keys stay `remastered`). Turning it
+  on also sets the 30 FPS animation (`toggleRemasterWithSmooth`); turning it off leaves animation alone.
+- Remastered toggle: comic game art / cassette interface at4x, real1280x800 backing
+  with unchanged320x200 logical coordinates. `remastered.js` intercepts image draws
+  at the context boundary; do not swap game assets or resize sprite metadata.
+  Original mode must restore exact original images/nearest-neighbour320x200 output.
+  `export_remastered_assets.py` builds every sprite frame plus tiles/HUD/sys/palette
+  variants after normal export; generated pack in ignored `web/assets/remastered/`.
+  Earlier raw experiments are unused; only the scoped cover-art masters below are
+  active. Fresh source-only checkouts without them generate the original-derived fallback.
+  No original files modified; new cassette colors/UI are allowed only in this
+  user-requested optional skin. Animation mode is independent. See `docs/remastered.md`.
+  Pack version7 includes user-approved whole-scene Forest strips0..2;517 tile
+  sprites remain fallback elsewhere. Original mode always uses the original
+  tile renderer and untouched DOS collisions. Never edit original maps/files.
+  LATEST user direction: preserve pictures, adapt collisions in Remastered when
+  needed; only this optional painted-scene variant may change terrain resolution.
+  Prior panorama prohibition is superseded ONLY for Forest0..2;
+  earlier rejected panoramas remain unused. HUD/score/energy/life/
+  capacity/pause/Game Over are assembled by `remastered_interface.py` with unchanged
+  logical geometry and distinct opaque states. Prior panoramas/AI art are unused.
+  Fallback style: original-derived1980s comic game art, cassette interface
+  in the original layout without added labels (now a grey plastic dashboard drawn by
+  remastered_interface.dashboard(); see docs/remastered.md). `remastered_comic.py` caches by
+  original RGBA bytes/size/profile, never tile IDs, areas or random seeds. Identical
+  source tiles and repeated HUD stamps must be byte-identical. HUD numbers remain;
+  pause/Game Over keep the original EGA colours, proportions and wording (smoothed
+  original bitmap; only the hero and the 11x16 can are redrawn in their original boxes);
+  functional site text and story remain readable.
+  Inventory uses canonical world-item art. No global vignette/scanline lighting
+  pass; it would change repeated components by position. Older AI paintings and
+  terrain redesigns are unused; the current illustration override is described below.
+  Current scoped illustration prototype overrides PLAYER, Forest birds/pickups/
+  effects and Forest terrain with local masters in `local-art/remastered/forest_cover/`.
+  PLAYER is now a compact, non-muscular 1980s spacesuit (blue, red, yellow, magenta
+  round visor) built from the original sprite, see docs/art_prompts_forest_cover.md §7;
+  the muscular cover-style hero is superseded. All ten collectibles, the shield and
+  the fireball are one shared illustrated set (tools/forest_items.py,
+  docs/art_prompts_forest_cover.md §8): the HUD shield/fireball icons, capacity
+  counter and projectile reuse the pickup/projectile art and must stay identical to
+  it. Other Forest art follows the supplied Captain Comic II cover style. Do not trace old upscaled silhouettes or fit new art
+  to their masks. Whole connected figures use one uniform scale and shared foot
+  baseline; left poses are exact mirrors. Player/body effects permit only4px of
+  centered visual overscan per side (24x32 art, unchanged16x32 logical metadata).
+  `remastered.js` validates extended source stride and scales destinations without
+  stretching or moving the center. Other unique area scenery and HUD stay unchanged;
+  shared canonical assets may carry over. Missing local masters use comic fallback.
+  Exact prompts/model/input order: `docs/art_prompts_forest_cover.md`. Keep paintings
+  ignored and backed up; no image service is called by export. See forest-art tests.
+  Forest trunk seams: `forest_trunks.py` repairs only pairs34/35,37/38,39/40,41/42
+  from one periodic shaft/bark master. All vertical connectors and center-column
+  splits match exactly; no stacked flares/waists or stray edge lines. Preserve
+  canopy and root-base art outside connector bands. Optional local texture is
+  `forest_cover/trunk_bark_master.png`; its exact prompt is documented. Regression
+  tests check real adjacency in all3Forest strips, opacity and non-trunk scope.
+  Whole-tree follow-up: `forest_trees.py` repairs canopy/branches24..36 and roots41/42
+  after the trunk pass. Shaft37..40 remains byte-identical. Wrap illustrated leaf
+  clusters without black tile outlines; keep connected foliage faces filled.
+  Prepare the four-cell painted fork as one connected component and register the
+  entire root flare to the shaft, not only its border row. No new AI masters are
+  required. `test_forest_trees.py` checks all22horizontal/27vertical real-map tree
+  adjacency types, scope and input immutability. Other scenery/HUD stays unchanged.
+  Whole-scene Forest (latest user direction): `remastered_scenes.py` builds8192x640
+  panoramas for FOREST0..2 from `forest_scene/FOREST_{0,1,2}_painted_panels.png`.
+  It uses complete rendered-level guides and3overlapping scene panels, not tiles.
+  Remastered context exposes drawRemasteredScene; tilemap.js calls it after the
+  shared camera clamp, falling back when no scene exists. World darkness guards
+  it normally. Original maps/files remain unchanged; static foreground scenery
+  is painted too. MASTER_LAYOUTS records whole-panel crops. No active local wall,
+  ledge, wood or portal warps, inpainting, sky fills, door cuts, cloned masonry or
+  mirrored edge bands. Scene PNGs must equal assemble_panels output byte-for-byte.
+  Earlier forest_scene_registration.py deformation routines are INACTIVE history.
+  painted_collision.py measures separate version1 collision metadata from the
+  intact pictures: ground islands, visible ledges, bare wood, rocks and door frames.
+  painted_terrain.js is used by Player only with World.paintedTerrain; Original
+  continues through the original movement code/oracles. Keep DOS clocks/speed/jump
+  constants; precise surface resolution may differ only in painted Remastered.
+  Game.setPaintedScenes handles toggling, new games and transitions. Painted runs
+  use the practice score board permanently; fresh Original runs are normal.
+  Closed/animated doors and interaction/arrival fit measured painted frames,
+  without clearing or stretching the background. Missing scene -> tile fallback
+  and Original collision. Validate bounded finite geometry atomically with art.
+  Scene revisions hash RGBA bytes; validate16hex digits and version image requests
+  so old cached PNGs cannot hide fixes. Shipping policy: docs/art_first_collisions.md;
+  docs/forest_scene_alignment.md is superseded history, not an active pipeline.
+  SHELVED experiment: tools/forest_compose.py repaints each strip from the original
+  layout with new material swatches (local-art/remastered/forest_materials/) so
+  original collision could be kept. User chose to keep the shipping painted-scene
+  pipeline above instead; the compositor is UNINTEGRATED (not used by the exporter,
+  manifest, game or tests) and has known defects. See docs/forest_compose_status.md
+  if it is ever revived.
+  LAKE (all 3 strips) is painted the same way: docs/art_prompts_lake.md; collision is measured
+  by painted_collision.derive_lake_collision, doors by measure_door; FB/BUG enemy art is
+  new too. Scene files are scenes/<AREA>_<n>.png and remastered_scenes.AREA_ART lists areas.
+  SPACE (moon, all 3 strips) too: docs/art_prompts_space.md; same measurer with space_material,
+  tile-edge guards (3 px / 4 px) and new ROCK/SAUCER enemy art; hills are painted dark on purpose
+  and the SPACE guide shows pits as pure black (GAP_HILL_TILES) so holes stay visible.
+  CURRENT masters are the v3 repaintings (user asked for completely new images):
+  `docs/art_prompts_forest_v3.md` has prompts/jobs/hashes and MASTER_LAYOUTS rows.
+  Older prompts: `docs/art_prompts_forest_scene.md` and
+  `docs/art_prompts_forest_continuation.md`. No image API
+  during export; masters/outputs remain ignored and must be backed up separately.
+- FONT RULE (user): never link or import fonts/stylesheets from other sites. Copy any font into
+  `web/fonts/` with its licence and use a relative `@font-face` (VT323, OFL, already bundled).
+- Remastered startup screens: SYS000/001/002 are painted (`tools/remastered_screens.py`, masters in
+  `local-art/remastered/screens/`, prompts in `docs/art_prompts_screens.md`); story/ending lettering is the
+  original glyph pixels smoothed in place, NEVER model-painted text. Final/identical reveal steps share
+  one lossy WebP (manifest allows .png/.webp). Notice/registration pages are amber VT323 terminal text.
+  SYS004 (legend) is deferred until all items/enemies are redrawn. Original mode untouched.
 - Pause/menu: Esc freezes the run; Continue/another key resumes, Q while paused
   quits to the startup notice (not score submission). Blur/hidden tabs auto-pause.
   `Game.paused` guards all simulation/transitions; menus freeze the startup too.
@@ -88,7 +197,8 @@
   is claimed; the original pause code only waits or exits. See
   `docs/pause_and_scores.md`; `window.__menu` is exposed for checks.
 - URL test setup: `?items=all&colas=5&shield=6&skipIntro=1`; see
-  `docs/testing_urls.md` and `web/src/test_options.js`. Grants apply before strip
+  `docs/testing_urls.md` and `web/src/test_options.js`. `?door=lake-3` starts at a door; IDs are AREA-n per level
+  (`web/src/door_ids.js`, 36 doors, table in the doc). Grants apply before strip
   initialization and on New game; no score/life awards or pickup flags are changed.
   `all` means five tools only. Explicit shield cancels startup refill; positive
   Cola capacity defaults to full weapon energy unless `weapon` is specified.
@@ -227,6 +337,8 @@
   board. `tools/trace_victory.py` (optional Unicorn) regenerates 120 ignored oracle
   traces; see `docs/victory.md`. Score wrap carries into adjacent DS:0053, then
   increments it again; preserve this original extra-life-counter behavior.
+- Remastered audio re-voices the 14 existing cues in 1980s synth (`tools/synth_effects.py`, `docs/action_sounds.md`);
+  USER RULE: add NO new sounds or background music in Remastered. Priority timing uses the original cue length.
 - Action audio: `sounds.json.events` maps confirmed actions and original CL
   priorities (driver 0x086f). `GameAudio` unlocks from a user gesture and uses one
   channel; lower-priority requests are ignored, equal/higher ones replace it.

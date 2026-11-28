@@ -361,6 +361,10 @@ def main():
     export_exe_assets()
     from export_audio import main as export_audio
     export_audio()
+    from export_remastered_assets import main as export_remastered
+    export_remastered()
+    from export_synth_audio import main as export_synth_audio
+    export_synth_audio()   # cached by source hash; Remastered-only 1980s synth voices and level music
     print('done ->', OUT)
 
 

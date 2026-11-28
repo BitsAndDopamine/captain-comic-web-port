@@ -9,6 +9,9 @@ export function drawTilemap(ctx, world, pf, camX, camY) {
   // can expose tile-edge seams depending on the browser's canvas/GPU backend.
   camX = renderCameraX(camX, world.w * 16, pf.w);
   camY = Math.round(camY);
+  // Optional complete-scene art replaces scenery only. The world/collision map
+  // and all actor, pickup and door-transition passes are left untouched.
+  if (ctx.drawRemasteredScene?.(world, pf, camX, camY)) return;
   const ts = 16;
   const c0 = Math.max(0, Math.floor(camX / ts));
   const c1 = Math.min(world.w - 1, Math.ceil((camX + pf.w) / ts));

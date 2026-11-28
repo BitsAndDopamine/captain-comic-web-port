@@ -10,7 +10,7 @@ const mechanics = json('../web/assets/mechanics.json');
 const parse = search => parseTestOptions(search, mechanics);
 
 test('empty URLs and old test labels preserve normal startup and starting values', () => {
-  const expected = { items: [], colas: null, weapon: null, shield: null, skipIntro: false };
+  const expected = { items: [], colas: null, weapon: null, shield: null, skipIntro: false, door: null };
   assert.deepEqual(parse(''), expected);
   assert.deepEqual(parse('?remaining-items=20261121&unknown=1'), expected);
 });
@@ -25,7 +25,7 @@ test('URL inventory supports all tools, treasures, repeated parameters, case and
 
 test('Cola gives usable weapon energy; explicit weapon overrides and consumable aliases work', () => {
   assert.deepEqual(parse('?items=boots,wand,lantern&colas=5&skipIntro=1'), {
-    items: ['boots', 'wand', 'lantern'], colas: 5, weapon: 12, shield: null, skipIntro: true,
+    items: ['boots', 'wand', 'lantern'], colas: 5, weapon: 12, shield: null, skipIntro: true, door: null,
   });
   assert.equal(parse('?colas=3&weapon=0').weapon, 0);
   assert.equal(parse('?colas=0').weapon, null);

@@ -25,6 +25,7 @@ your own copy to generate the assets and play locally.
 - Startup keyboard remapping and USB/Bluetooth controllers via the Gamepad API.
 - Game-like EGA colors, pixel-art rendering and square, beveled website controls.
 - Original tick-based visuals by default, plus an optional 30 FPS visual mode at unchanged gameplay speed.
+- Optional **Remastered** mode: 1980s comic game art, an original-layout cassette HUD, and a 1280×800 render surface.
 - Reverse-engineering documentation and executable-backed regression tests.
 
 The port is playable but still under development. A complete DOS-versus-web
@@ -92,6 +93,35 @@ tick-based visuals and 30 FPS presentation with smoother sprite motion and
 camera scrolling. Gameplay speed, collision, audio and animation-sequence timing
 do not change. The preference is saved locally. See [Animation modes](docs/animation_modes.md).
 
+**Remastered** gives the game a 1980s illustrated comic treatment. All three Forest
+strips now use **complete painted scenes** with coherent trees and castles,
+with separate art-matched collision surfaces. Original mode keeps the DOS map and
+collisions unchanged. Actors, pickups and animated doors
+remain separate. Other areas retain the 517-tile fallback; all 27 sprite sheets /
+163 frames have 4× art. The cassette-futurist HUD keeps the original icon-led
+layout without added text labels. Shared actor/HUD artwork keeps meters and icons
+identical. Simulation timing stays unchanged; painted Forest geometry is an
+optional adaptation and uses the practice scoreboard. No local background
+warping is applied. [Art-first collision details](docs/art_first_collisions.md).
+The same button restores Original graphics and collisions. An original-derived fallback is
+reproducible from your original assets; the illustrated Forest prototype below
+uses separately kept local masters, not the earlier rejected artwork.
+See [Remastered mode](docs/remastered.md).
+
+The current art prototype recreates the **player and Forest's three strips** in
+the supplied cover's illustrated style: natural heroic proportions, chrome visor,
+blue armor, red sleeves and yellow gloves, plus organic birds, pickups and scenery.
+It does not preserve the upscaler's distorted shapes. The other areas' unique
+scenery and the cassette HUD are unchanged. Shared hero/bird/tile masters naturally
+carry over wherever reused. [Exact art-generation prompts](docs/art_prompts_forest_cover.md)
+are documented; keep the ignored `local-art/remastered/forest_cover/` masters to
+reproduce these illustrations rather than the original-derived fallback.
+The whole-scene Forest art additionally needs the three ignored
+`local-art/remastered/forest_scene/FOREST_{0,1,2}_painted_panels.png` masters.
+[The pilot prompt](docs/art_prompts_forest_scene.md) and
+[continuation prompts/assembly notes](docs/art_prompts_forest_continuation.md) are
+saved; back up the actual paintings separately. Other areas are not repainted yet.
+
 At the initial notice, press **K** (or **Keyboard (K)**) to change keyboard
 definitions, or **J** (or **Controller (J)**) to set up a USB/Bluetooth controller.
 Settings are saved in this browser. The controller's left stick/D-pad moves;
@@ -137,6 +167,7 @@ captain-comic-web-port/
 ├── docs/                ← mechanics research and browser-feature documentation
 ├── game files/          ← original DOS inputs you supply; ignored
 ├── rendered/            ← optional generated PNG previews; ignored
+├── local-art/           ← optional local remastered paintings/reference guides; ignored
 ├── .gitignore           ← source-only publication rules
 ├── AGENTS.md            ← repo notes for coding agents
 └── README.md            ← this file
@@ -181,6 +212,7 @@ Feature and research guides:
 - [Colors and transitions](docs/colors_and_transitions.md) and [action sounds](docs/action_sounds.md)
 - [Fullscreen and mobile controls](docs/fullscreen_and_touch.md)
 - [Original and 30 FPS animation modes](docs/animation_modes.md)
+- [Cassette-futurist remastered mode](docs/remastered.md)
 - [Keyboard definitions and controllers](docs/keyboard_and_controllers.md)
 - [Reverse-engineering notes](docs/reverse_engineering.md)
 

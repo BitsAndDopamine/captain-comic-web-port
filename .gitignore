@@ -4,6 +4,7 @@
 # Generated derivatives, including graphics, sounds, maps and decoded game text.
 /web/assets/
 /rendered/
+/local-art/
 
 # Executable-derived regression fixtures/reference traces (regenerate locally).
 /tests/fixtures/

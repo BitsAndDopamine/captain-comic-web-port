@@ -5,17 +5,18 @@
 // Keys: left/right = walk, Up = jump, Space = fire, Alt+Key = door; 1/2/3 and [ ] debug.
 
 import { loadAssets } from './assets.js';
-import { Player, initialCamera } from './player.js';
+import { Player, initialCamera } from './player.js?v=7-art-first';
 import { Fireball, Pickup, pickupContact, pickupVisible, fireballOrigin } from './entities.js';
 import { DeathSequence } from './death.js';
 import { EnemySystem, playerSpriteUnits, fireballEnemyContact } from './enemies.js';
-import { doorAtPlayer, doorArrival, doorAnimationFrame, drawDoorOpening } from './doors.js';
+import { doorAtPlayer, doorArrival, doorAnimationFrame, drawDoorOpening } from './doors.js?v=7-art-first';
 import { Startup, initialPlayerPosition } from './startup.js';
-import { drawTilemap, renderCameraX } from './tilemap.js';
+import { drawTilemap, renderCameraX } from './tilemap.js?v=6';
 import { LifeSystem, drawLifeIcons, drawEnergyCells, drawFireballCapacity } from './lives.js';
 import { GameAudio } from './audio.js';
 import { terrainIsDark, spritePosition, placeSprite, wandDestination, drawWandEffects } from './items.js';
 import { parseTestOptions, applyTestOptions } from './test_options.js';
+import { doorId } from './door_ids.js';
 import { DEFAULT_BINDINGS, KeyboardBindings, actionForKey, actionHeld, keyLabel, gameplayInput, preventGameplayKeyDefault } from './controls.js';
 import { GamepadInput } from './gamepad.js';
 import { InputSetup } from './input_setup.js';
@@ -24,14 +25,16 @@ import { Victory, hasAllTreasures } from './victory.js';
 import { createPaletteScreens } from './palette.js';
 import { TouchControls } from './touch_controls.js';
 import { Presentation } from './presentation.js';
-import { AnimationMode, VisualTimeline } from './animation.js';
+import { AnimationMode, VisualTimeline, toggleRemasterWithSmooth } from './animation.js';
+import { RemasteredMode } from './remastered.js?v=7-art-first';
+import { PaintedTerrain } from './painted_terrain.js?v=7-art-first';
 
 const VIEW_W = 320, VIEW_H = 200;
 let PF = { x: 7, y: 7, w: 196, h: 162 };      // playfield window (from hud.json, measured on SYS003)
 const STEP = 1 / 60;
 
 class World {
-  constructor(assets, area, stripIndex) {
+  constructor(assets, area, stripIndex, scene = null) {
     this.assets = assets;
     this.area = area;
     this.stripIndex = stripIndex;
@@ -43,15 +46,24 @@ class World {
     this.wPx = this.w * 16; this.hPx = this.h * 16;
     this.strip = this.level.strips[stripIndex];
     this.solid = this.tiles.solid;
+    this.setPaintedScene(scene);
+  }
+  setPaintedScene(scene) {
+    this.paintedTerrain = scene?.collision ? new PaintedTerrain(scene.collision) : null;
+    this.doors = this.stripData.doors.map(door => {
+      const painted = this.paintedTerrain?.doors.find(d => d.slot === door.slot);
+      return painted ? { ...door, ...painted, painting: true } : door;
+    });
   }
   tile(c, r) {
     if (c < 0 || c >= this.w) return 1;
     if (r < 0) return 1;
     if (r >= this.h) return 0;
-    return this.solid[this.strip[r * this.w + c]];
+    return this.paintedTerrain ? this.paintedTerrain.overlaps(c * 16, r * 16, 16, 16)
+      : this.solid[this.strip[r * this.w + c]];
   }
-  solidAtPx(px, py) { return this.tile(Math.floor(px / 16), Math.floor(py / 16)); }
-  enemyTile(c, r) { return this.solid[this.strip[r * this.w + c]] ?? false; }
+  solidAtPx(px, py) { return this.paintedTerrain ? this.paintedTerrain.solidAt(px, py) : this.tile(Math.floor(px / 16), Math.floor(py / 16)); }
+  enemyTile(c, r) { return this.paintedTerrain ? this.paintedTerrain.overlaps(c * 16, r * 16, 16, 16) : this.solid[this.strip[r * this.w + c]] ?? false; }
 
   findSpawn() {
     // leftmost walkable ground (solid tile with 2 air tiles above), scanning from the left
@@ -89,15 +101,91 @@ export class Game {
     this.showDebug = false;
     this.paused = false;
     this.practice = isPracticeSetup(testOptions);
+    this.paintedScenes = null;
     this.enemyScheduler = { spawnOffset: 22, respawnDelay: 20 };
     this.victory = null;
     this.visuals = new VisualTimeline();
     applyTestOptions(this, testOptions);
-    this.loadStrip(assets.startup.initialState.strip);
-    this.camX = assets.startup.initialState.cameraX;
+    this.doorSpawn = null;
+    if (testOptions?.door) this.startAtDoor(testOptions.door);
+    else {
+      this.loadStrip(assets.startup.initialState.strip);
+      this.camX = assets.startup.initialState.cameraX;
+    }
     this.armVictory(); // Explicit URL treasure grants are a practice ending preview.
   }
   get area() { return this.areaNames[this.areaIdx]; }
+  // URL ?door=AREA-n: start where the player would arrive through that door.
+  startAtDoor(door) {
+    this.areaIdx = this.areaNames.indexOf(door.area);
+    this.loadStrip(door.strip);
+    this.arriveAtDoor(door.slot);
+  }
+  arriveAtDoor(slot) {
+    const door = this.world.doors.find(d => d.slot === slot);
+    const arrival = doorArrival(this.player, this.assets.sprites.PLAYER, door);
+    const centre = (door.x ?? door.xUnits * 8) + (door.w ?? 16) / 2;
+    Object.assign(this.player, arrival, {
+      spawnX: arrival.x, spawnY: arrival.y, onGround: true, facing: centre < this.world.wPx / 2 ? 1 : -1,
+    });
+    this.doorSpawn = { area: this.area, strip: this.world.stripIndex, slot };
+    this.updateCamera();
+  }
+  get nearestDoorId() {
+    const p = this.player, cx = p.x + p.w / 2, feet = p.y + p.h;
+    let best = null, distance = Infinity;
+    for (const door of this.world.doors) {
+      const d = Math.abs((door.x ?? door.xUnits * 8) + (door.w ?? 16) / 2 - cx)
+        + Math.abs((door.sill ?? (door.y ?? door.yUnits * 8) + 32) - feet);
+      if (d < distance) { best = door; distance = d; }
+    }
+    return best ? doorId(this.assets.world, this.area, this.world.stripIndex, best.slot) : null;
+  }
+  setPaintedScenes(scenes) {
+    if (this.paintedScenes === scenes) return;
+    this.paintedScenes = scenes;
+    const wasPainted = Boolean(this.world.paintedTerrain);
+    const spawn = this.doorSpawn, p0 = this.player;
+    const atDoorStart = Boolean(spawn && spawn.area === this.area && spawn.strip === this.world.stripIndex
+      && p0.x === p0.spawnX && p0.y === p0.spawnY);
+    this.world.setPaintedScene(scenes?.get(`${this.area}:${this.world.stripIndex}`));
+    if (atDoorStart && !this.doorTransition && !this.deathTransition && !this.wandTransition) {
+      this.arriveAtDoor(spawn.slot);   // door geometry differs between Original and painted scenes
+      if (this.world.paintedTerrain && !this.runEnded && !this.victory?.active) this.practice = true;
+      this.visuals.reset();
+      return;
+    }
+    if (this.doorTransition) {
+      this.doorTransition.door = this.world.doors.find(d => d.slot === this.doorTransition.door.slot) ?? this.doorTransition.door;
+    }
+    if (this.world.paintedTerrain && !this.runEnded && !this.victory?.active) this.practice = true;
+    if (!wasPainted && !this.world.paintedTerrain) return;
+    if (this.doorTransition || this.deathTransition || this.wandTransition || this.runEnded || this.victory?.active) return;
+    const p = this.player, feet = p.y + p.h;
+    if (this.world.paintedTerrain) {
+      const free = this.world.paintedTerrain.resolve(p.x, feet - 32, p.w, 32);
+      if (free.moved) { p.x = Math.max(2, Math.min(2034, free.x)); p.y = free.y + 32 - p.h; p.vertical.velocity = 0; }
+      if (!p.vertical.airborne) {
+        const currentFeet = p.y + p.h;
+        const top = this.world.paintedTerrain.support(p.x, p.w, currentFeet - 24, currentFeet + 24, currentFeet);
+        if (top !== null) { p.y = top - p.h; p.onGround = true; p.vertical.velocity = 0; }
+      }
+    } else {
+      p.x = Math.max(0, Math.min(2032, Math.round((p.x - 2) / 8) * 8)) + 2;
+      const tops = [];
+      for (let row = 0; row < this.world.h; row++) {
+        const y = row * 16;
+        if (Math.abs(y - feet) <= 24 && this.world.solidAtPx(p.x + p.w / 2, y)
+          && !this.world.solidAtPx(p.x + p.w / 2, y - 1)) tops.push(y);
+      }
+      if (!p.vertical.airborne && tops.length) p.y = tops.reduce((a, b) => Math.abs(a - feet) < Math.abs(b - feet) ? a : b) - p.h;
+      else { p.y = Math.round((p.y - 17) / 8) * 8 + 17; p.vertical.airborne = true; p.onGround = false; }
+      for (let i = 0; i < 6 && this.world.solidAtPx(p.x + p.w / 2, p.y + p.h - 8); i++) {
+        p.y -= 8; p.vertical.airborne = true; p.vertical.velocity = Math.min(0, p.vertical.velocity); p.onGround = false;
+      }
+    }
+    this.visuals.reset();
+  }
   get runEnded() { return this.life.gameOver || this.victory?.stage === 'gameOver'; }
   armVictory() {
     if (!this.victory && hasAllTreasures(this.inventory, this.assets.mechanics.victory)) {
@@ -123,7 +211,8 @@ export class Game {
     this.doorTransition = null; // Debug strip/area changes cancel an in-flight animation.
     this.deathTransition = null;
     this.wandTransition = null;
-    this.world = new World(this.assets, this.area, stripIndex);
+    this.world = new World(this.assets, this.area, stripIndex, this.paintedScenes?.get(`${this.area}:${stripIndex}`));
+    if (this.world.paintedTerrain) this.practice = true;
     const initial = this.assets.startup.initialState;
     this.player = new Player(0, 0, this.assets.mechanics.playerPhysics, this.assets.sprites.PLAYER);
     if (this.inventory.has('boots')) this.player.vertical.boostCounter = this.assets.mechanics.playerPhysics.bootsJumpCounter;
@@ -189,7 +278,7 @@ export class Game {
     if (this.doorTransition || this.runEnded || this.victory?.active) return false;
     const p = this.player;
     const sprite = this.assets.sprites.PLAYER;
-    const door = doorAtPlayer(p, sprite, this.world.stripData.doors,
+    const door = doorAtPlayer(p, sprite, this.world.doors,
       this.inventory.has(this.assets.mechanics.doors.requiredItem));
     if (!door) return false;
 
@@ -225,14 +314,15 @@ export class Game {
     }
     this.areaIdx = transition.areaIndex;
     this.loadStrip(transition.stripIndex);
-    const arrival = doorArrival(this.player, this.assets.sprites.PLAYER, transition.returnDoor);
+    const arrivalDoor = this.world.doors.find(d => d.slot === transition.returnDoor.slot) ?? transition.returnDoor;
+    const arrival = doorArrival(this.player, this.assets.sprites.PLAYER, arrivalDoor);
     Object.assign(this.player, arrival, {
       spawnX: arrival.x, spawnY: arrival.y, facing: transition.facing, onGround: true,
     });
     transition.stage = 'arrival';
     transition.elapsedTicks = 0;
     transition.soundPlayed = false;
-    transition.door = transition.returnDoor;
+    transition.door = arrivalDoor;
     this.doorTransition = transition;
     this.updateCamera();
   }
@@ -515,14 +605,14 @@ export class Game {
       ctx.fillStyle = '#fff';
       ctx.font = '8px monospace';
       const p = this.player;
-      ctx.fillText(`${this.area} s${this.world.stripIndex} L:${this.lives} S:${this.score} sh:${this.shield} w:${Math.round(this.weapon)} cola:${this.colas} inv:${[...this.inventory]} x:${p.x | 0} y:${p.y | 0}`, 8, 16);
+      ctx.fillText(`${this.area} s${this.world.stripIndex} L:${this.lives} S:${this.score} sh:${this.shield} w:${Math.round(this.weapon)} cola:${this.colas} inv:${[...this.inventory]} x:${p.x | 0} y:${p.y | 0} door:${this.nearestDoorId ?? '-'}`, 8, 16);
     }
   }
 }
 
 async function main() {
   const canvas = document.getElementById('screen');
-  const ctx = canvas.getContext('2d');
+  let ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
 
   const assets = await loadAssets();
@@ -531,7 +621,7 @@ async function main() {
   PF = assets.hud.playfield;   // measured playfield window from SYS003
   const audio = new GameAudio();
   window.__audio = audio;
-  const testOptions = parseTestOptions(window.location.search, assets.mechanics);
+  const testOptions = parseTestOptions(window.location.search, assets.mechanics, assets.world);
   window.__testOptions = testOptions;
   let game = new Game(assets, audio, testOptions);
   window.__game = game;
@@ -557,11 +647,27 @@ async function main() {
   const fullscreenButton = document.getElementById('fullscreen');
   const touchButton = document.getElementById('touch-toggle');
   const animationButton = document.getElementById('animation-toggle');
+  const remasteredButton = document.getElementById('remastered-toggle');
   let storage = null;
   try { storage = window.localStorage; } catch { /* Private/blocked storage: keep scores in memory. */ }
   const animationMode = new AnimationMode(storage);
   game.visuals.enabled = animationMode.smooth;
   window.__animationMode = animationMode;
+  const remastered = new RemasteredMode(canvas, assets, { storage, onChange(mode) {
+    ctx = mode.context;
+    audio.setSynth(mode.enabled);   // Remastered re-voices the original cues with 1980s synth sounds
+    game.setPaintedScenes(mode.enabled ? mode.scenes : null);
+    document.getElementById('game-shell').classList.toggle('remastered-mode', mode.enabled);
+    document.body.classList.toggle('remastered-page', mode.enabled);
+    remasteredButton.disabled = mode.loading;
+    remasteredButton.textContent = mode.loading ? 'Slop remaster…' : mode.error ? 'Slop remaster unavailable' : 'Slop remaster';
+    remasteredButton.setAttribute('aria-pressed', String(mode.enabled));
+    remasteredButton.setAttribute('aria-busy', String(mode.loading));
+    remasteredButton.title = mode.error || `Unfinished: 4× painted art. Turning it on also turns on 30 FPS animation. Painted areas use art-matched collisions and practice scores; Original mode is unchanged.${mode.warning ? ' Setting is kept in this tab only.' : ''}`;
+    animationMode.invalidate(); presentation.layout();
+  } });
+  window.__remastered = remastered;
+  if (remastered.requested) audio.setSynth(true);   // start fetching the synth voices before the HD art is ready
   const keyboard = new KeyboardBindings(storage);
   const gamepad = new GamepadInput(storage);
   window.__keyboardBindings = keyboard;
@@ -601,6 +707,10 @@ async function main() {
   animationButton.addEventListener('click', () => {
     animationMode.toggle(); game.visuals.enabled = animationMode.smooth; game.visuals.reset();
     if (!startup.active && !menu.frozen) canvas.focus();
+  });
+  remasteredButton.addEventListener('click', async () => {
+    if (await toggleRemasterWithSmooth(remastered, animationMode)) { game.visuals.enabled = true; game.visuals.reset(); }
+    if (!startup.active && !menu.frozen && !inputSetup.active) canvas.focus();
   });
   pauseButton.addEventListener('click', pauseGame);
   scoresButton.addEventListener('click', () => {
@@ -693,6 +803,7 @@ async function main() {
     fullscreenButton.hidden = isScores;
     touchButton.hidden = isScores;
     animationButton.hidden = isScores;
+    remasteredButton.hidden = isScores;
     animationButton.textContent = animationMode.smooth ? 'Animation: 30 FPS' : 'Animation: Original';
     animationButton.setAttribute('aria-pressed', String(animationMode.smooth));
     animationButton.title = `Visuals only; original gameplay speed and timing.${animationMode.warning ? ' Setting is kept in this tab only.' : ''}`;
@@ -729,6 +840,7 @@ async function main() {
     } else {
       ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
     }
+    remastered.finishFrame();
   }
 
   const keys = new Set();
@@ -803,6 +915,7 @@ async function main() {
   function restartGame() {
     audio.stop();
     game = new Game(assets, audio, testOptions);
+    game.setPaintedScenes(remastered.enabled ? remastered.scenes : null);
     game.visuals.enabled = animationMode.smooth;
     window.__game = game;
     menu.reset(); clearInput(); resetClock(); syncMenu();
@@ -952,6 +1065,7 @@ async function main() {
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+  void remastered.restore();
 }
 
 if (typeof document !== 'undefined') main().catch(err => {

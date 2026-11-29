@@ -1,4 +1,4 @@
-# Captain Comic - Web Port
+# Captain Comic - Web Port + slop remaster
 
 <p align="center">
   <img height="400" src="slop-remaster.png" />

@@ -1,8 +1,7 @@
 # Remastered title, story, ending and startup text pages
 
-Scope (user choices): **SYS000 title, SYS001 story, SYS002 ending** and the **startup notice /
-registration pages**. The legend (**SYS004**) is deliberately NOT done yet: it needs every item and
-enemy first. Back up `local-art/`: it is git-ignored and image generation is not deterministic.
+Scope (user choices): **SYS000 title, SYS001 story, SYS002 ending**, the **legend (SYS004)** and the
+**startup notice / registration pages**. Back up `local-art/`: it is git-ignored and image generation is not deterministic.
 
 Decisions: painted comic-cover logo for the title; story/ending lettering **typeset from the original
 glyphs** (never painted by a model, so the wording is guaranteed); **starfield only** behind the text
@@ -28,6 +27,18 @@ terminal. Original mode is unchanged.
   noisy nebula would add about 17 MB to the eager startup load). The manifest accepts `.png` or `.webp`
   paths under `assets/remastered/` only.
 - Missing masters -> `screen()` returns None and the exporter keeps the original-derived screens.
+
+## Legend (SYS004)
+
+No new painting and no model call. `remastered_screens.legend_screen(icon_tile)` composes the page from
+existing pieces: `space_backdrop_a.png` mirrored (the same backdrop the ending uses), the **original label
+glyphs** (light-green pixels outside the 24 icon boxes) typeset with the story's green style, and the same
+HD frames used in play for the 10 items and 14 enemies. Icons sit exactly where the original draws them
+(`LEGEND_ICONS`, found by matching the original sprite pixels; the test re-checks every one at >85 %).
+GLOBE's legend frame is the sparkling one (frame 1). The legend font has 1-pixel strokes and 1-pixel counters,
+so `typeset(..., fine=True)` uses a tighter smoothing than the story. Output is one opaque WebP,
+`sys/SYS004.webp`, not part of the palette reveal. Its wording is the original's ("Teleport Wand",
+"Beach Ball", "F.W. Bros." ...).
 
 ## Masters
 

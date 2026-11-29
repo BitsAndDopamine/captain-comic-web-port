@@ -95,7 +95,7 @@ def ground_top(rects, x, below=None):
     return min(tops) if tops else None
 
 
-def measure_door(scene, record, rects, lake=False):
+def measure_door(scene, record, rects, lake=False, double=False, search=2, dark_max=40):
     """Measure the painted doorway from the picture and build walkable steps to it.
 
     The painted opening is the dark region on the original 32x32 door record. Its
@@ -103,23 +103,60 @@ def measure_door(scene, record, rects, lake=False):
     drop to the grass is bridged by steps no taller than MAX_RISE so the door can be
     reached on foot from either side, not only by jumping down onto it.
     """
-    x0, y0 = int(record['x'] - 8), int(record['y'] - 8)
-    region = scene[y0 * SCALE:(y0 + 48) * SCALE, x0 * SCALE:(x0 + 48) * SCALE, :3].astype(int)
-    dark = region.max(axis=2) <= 40
+    # `search` widens the box that is scanned for the dark opening when the painter drew the doorway noticeably off
+    # the original 32x32 record (COMP's cottage door sits ~16 px higher than its record).
+    pad = max(8, search + 6); span = 32 + 2 * pad
+    x0, y0 = max(0, int(record['x'] - pad)), max(0, int(record['y'] - pad))      # doors at the strip edge
+    region = scene[y0 * SCALE:(y0 + span) * SCALE, x0 * SCALE:(x0 + span) * SCALE, :3].astype(int)
+    dark = region.max(axis=2) <= dark_max      # COMP: the board itself is near-black, so only pure black counts
     cy, cx = int((record['y'] + 16 - y0) * SCALE), int((record['x'] + 16 - x0) * SCALE)
-    if not dark[cy, cx]: return None
-    seen = np.zeros(dark.shape, bool); queue = deque([(cy, cx)]); seen[cy, cx] = True
-    while queue:
-        y, x = queue.popleft()
-        for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
-            if 0 <= ny < dark.shape[0] and 0 <= nx < dark.shape[1] and dark[ny, nx] and not seen[ny, nx]:
-                seen[ny, nx] = True; queue.append((ny, nx))
-    # Thin dark outlines beside the frame may join the opening; keep the rows and
-    # columns that are mostly dark, which is the door rectangle itself.
-    columns, rows = seen.sum(axis=0), seen.sum(axis=1)
-    xs = np.flatnonzero(columns >= .7 * columns.max()); ys = np.flatnonzero(rows >= .7 * rows.max())
-    left, right = x0 + xs.min() / SCALE, x0 + (xs.max() + 1) / SCALE
-    top, bottom = y0 + ys.min() / SCALE, y0 + (ys.max() + 1) / SCALE
+    wide = False
+    if double:
+        # A painted double door: two dark leaves with a frame post between them, so the centre is not
+        # dark. Take the dark leaves inside the original 32x32 record as one opening.
+        bx0, bx1 = max(0, int((record['x'] - search - x0) * SCALE)), int((record['x'] + 32 + search - x0) * SCALE)
+        by0, by1 = max(0, int((record['y'] - search - y0) * SCALE)), int((record['y'] + 32 + search - y0) * SCALE)
+        box = dark[by0:by1, bx0:bx1]
+        if search > 2:
+            # Wide search: pick the one connected, rectangular, door-sized pure-black blob inside the box.
+            step = 2; small = box[::step, ::step]; labels = np.zeros(small.shape, int); best = None
+            for sy, sx in zip(*np.nonzero(small)):
+                if labels[sy, sx]: continue
+                label = labels.max() + 1; labels[sy, sx] = label; queue = deque([(sy, sx)]); cells = []
+                while queue:
+                    cy2, cx2 = queue.popleft(); cells.append((cy2, cx2))
+                    for ny, nx in ((cy2 - 1, cx2), (cy2 + 1, cx2), (cy2, cx2 - 1), (cy2, cx2 + 1)):
+                        if 0 <= ny < small.shape[0] and 0 <= nx < small.shape[1] and small[ny, nx] and not labels[ny, nx]:
+                            labels[ny, nx] = label; queue.append((ny, nx))
+                ys2, xs2 = zip(*cells); h2, w2 = max(ys2) - min(ys2) + 1, max(xs2) - min(xs2) + 1
+                size_ok = 16 * SCALE / step <= w2 <= 48 * SCALE / step and 16 * SCALE / step <= h2 <= 48 * SCALE / step
+                if size_ok and len(cells) >= .85 * w2 * h2 and (best is None or len(cells) > len(best[0])): best = (cells, min(ys2), max(ys2), min(xs2), max(xs2))
+            if best is None: return None
+            _, ya, yb, xa, xb = best
+            left, right = x0 + (bx0 + xa * step) / SCALE, x0 + (bx0 + (xb + 1) * step) / SCALE
+            top, bottom = y0 + (by0 + ya * step) / SCALE, y0 + (by0 + (yb + 1) * step) / SCALE
+            wide = True
+        elif box.size == 0 or box.mean() < .25: return None
+    if wide: pass
+    elif double:
+        columns = box.mean(axis=0); xs = np.flatnonzero(columns >= .5 * columns.max())
+        rows = box[:, xs.min():xs.max() + 1].mean(axis=1); ys = np.flatnonzero(rows >= .5 * rows.max())
+        left, right = x0 + (bx0 + xs.min()) / SCALE, x0 + (bx0 + xs.max() + 1) / SCALE
+        top, bottom = y0 + (by0 + ys.min()) / SCALE, y0 + (by0 + ys.max() + 1) / SCALE
+    else:
+        if not dark[cy, cx]: return None
+        seen = np.zeros(dark.shape, bool); queue = deque([(cy, cx)]); seen[cy, cx] = True
+        while queue:
+            y, x = queue.popleft()
+            for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if 0 <= ny < dark.shape[0] and 0 <= nx < dark.shape[1] and dark[ny, nx] and not seen[ny, nx]:
+                    seen[ny, nx] = True; queue.append((ny, nx))
+        # Thin dark outlines beside the frame may join the opening; keep the rows and
+        # columns that are mostly dark, which is the door rectangle itself.
+        columns, rows = seen.sum(axis=0), seen.sum(axis=1)
+        xs = np.flatnonzero(columns >= .7 * columns.max()); ys = np.flatnonzero(rows >= .7 * rows.max())
+        left, right = x0 + xs.min() / SCALE, x0 + (xs.max() + 1) / SCALE
+        top, bottom = y0 + ys.min() / SCALE, y0 + (ys.max() + 1) / SCALE
     centre = (left + right) / 2
     ground = ground_top(rects, centre, bottom if lake else None)
     # The lit sill face starts within a few pixels under the opening.
@@ -157,6 +194,12 @@ def measure_door(scene, record, rects, lake=False):
 def derive_collision(scene, level, tiles, strip_index, area='FOREST'):
     if area == 'LAKE': return derive_lake_collision(scene, level, tiles, strip_index)
     if area == 'SPACE': return derive_lake_collision(scene, level, tiles, strip_index, 'SPACE', space_material, .7, 3)
+    if area == 'COMP': return derive_lake_collision(scene, level, tiles, strip_index, 'COMP', comp_material, .7, 3, visible=.55, fill_mass=True, headroom=True, prune=.25,
+                                         no_add=(COMP_NO_ADD.get(strip_index, []), comp_grass))
+    if area == 'CASTLE': return derive_lake_collision(scene, level, tiles, strip_index, 'CASTLE', castle_material, .7, 3, fill_mass=True, headroom=True)
+    if area == 'SHED': return derive_lake_collision(scene, level, tiles, strip_index, 'SHED', shed_material, .7, 3, visible=.5, fill_mass=True, headroom=True)
+    if area == 'CAVE': return derive_lake_collision(scene, level, tiles, strip_index, 'CAVE', cave_material, .7, 3, fill_mass=True)
+    if area == 'BASE': return derive_lake_collision(scene, level, tiles, strip_index, 'BASE', base_material, .7, 3, visible=.35, fill_mass=True)
     grid = np.array(level['strips'][strip_index]).reshape(level['h'], level['w'])
     rects = measure_ground(scene) + measure_wood(scene, grid)
     for row in range(10):
@@ -207,6 +250,86 @@ def space_material(scene):
     return grey | amber
 
 
+def base_material(scene):
+    """Solid station blocks: bright turquoise-cyan metal.
+
+    The bulkhead is dark slate (low green), the window frames are silver (high red), and blue/green
+    planets are not cyan (blue far above green, or green far above blue), so none of them pass.
+    """
+    rgb = scene[:, :, :3].astype(int)
+    r, g, b = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
+    return (r <= 110) & (g >= 120) & (b >= 130) & (np.abs(g - b) <= 60) & (b >= r + 60)
+
+
+def comp_grass(scene):
+    rgb = scene[:, :, :3].astype(int)
+    r, g, b = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
+    return (g >= 130) & (g >= r + 35) & (g >= b + 50)
+
+
+# The painted cottage at the end of COMP strip 2 is decoration the hero walks into (its bricks look like grey
+# steel to a colour test). Inside these boxes (x0, y0, x1, y1 in strip pixels) only grass may be added as solid.
+COMP_NO_ADD = {2: [(1890, 40, 2048, 128)]}
+DOOR_SEARCH = {('COMP', 2, 0): 30}      # (area, strip, slot) -> extra pixels to scan around the door record
+
+
+def comp_material(scene):
+    """Solid computer-world surface: chrome pipes/plates, red copper-coil hoses with blue caps and grass turf.
+
+    The circuit board is near-black or dark maroon (red below 150 on hex traces) and the black hatch/doorway is
+    black, so none of them match. Dim grey scenery (the cottage bricks) does match by colour: the tile map
+    (`visible`/`prune` in derive_lake_collision) is what keeps it out.
+    """
+    rgb = scene[:, :, :3].astype(int)
+    r, g, b = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
+    high, low = np.maximum(np.maximum(r, g), b), np.minimum(np.minimum(r, g), b)
+    chrome = (low >= 55) & (high - low <= 50)       # ribbed grooves are dark steel, the board never exceeds ~30
+    coil = (r >= 150) & (g <= 80) & (b <= 80) & (r >= g + 90)      # saturated red only: wood and soil are browner
+    cap = (b >= 140) & (r <= 100) & (b >= g + 50)
+    return chrome | coil | cap | comp_grass(scene)
+
+
+def castle_material(scene):
+    """Solid castle surface: light silver-grey granite and bright orange-brown oak.
+
+    The wall is very dark blue-charcoal, bookcases are dark mahogany (red below 150), night windows are deep
+    blue, clay pots are too dark orange-red (green close to blue), and pits are black, so none of them match.
+    """
+    rgb = scene[:, :, :3].astype(int)
+    r, g, b = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
+    high, low = np.maximum(np.maximum(r, g), b), np.minimum(np.minimum(r, g), b)
+    stone = (low >= 120) & (high - low <= 50)
+    oak = (r >= 150) & (r >= g + 45) & (g >= b + 25) & (g >= 70) & (b <= 110)
+    return stone | oak
+
+
+def shed_material(scene):
+    """Solid storeroom surface: cream limestone masonry and glossy saturated toy cubes.
+
+    The back wall is very dark charcoal, the window vistas are muted (water and sky never reach the cube
+    colour spread), metal frames are dark, and pits are black, so none of them match.
+    """
+    rgb = scene[:, :, :3].astype(int)
+    r, g, b = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
+    stone = (r >= 150) & (g >= 135) & (b >= 90) & (r >= b + 15) & (r - b <= 120)
+    high, low = np.maximum(np.maximum(r, g), b), np.minimum(np.minimum(r, g), b)
+    cube = (high >= 110) & (high - low >= 85) & (low * 100 <= high * 45)
+    return stone | cube
+
+
+def cave_material(scene):
+    """Solid cavern surface: vivid magenta crystal rock and light grey stone brick.
+
+    The back wall is very dark teal (low red), torches are orange (blue far below red and green),
+    pits are black, so none of them pass either test.
+    """
+    rgb = scene[:, :, :3].astype(int)
+    r, g, b = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
+    magenta = (r >= 110) & (b >= 90) & (g * 100 <= np.minimum(r, b) * 60)
+    brick = (np.minimum(np.minimum(r, g), b) >= 120) & (np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b) <= 55)
+    return magenta | brick
+
+
 def contiguous_run(row, centre, left_limit, right_limit, gap=6):
     """Extent of the material run around centre, bridging gaps of at most `gap` pixels (rope chains, posts)."""
     def walk(step, limit):
@@ -221,17 +344,55 @@ def contiguous_run(row, centre, left_limit, right_limit, gap=6):
     return walk(-1, lambda x: x >= left_limit), walk(1, lambda x: x < right_limit)
 
 
-def derive_lake_collision(scene, level, tiles, strip_index, area='LAKE', material=lake_material, coverage=.8, edge_slack=None):
+def ensure_headroom(rects, need=32., slack=8., overlap=8.):
+    """Raise a measured ceiling underside so the hero (32 px tall) still fits where the original map allows it.
+
+    A painted underside or floor top can sit a few pixels off the tile grid, leaving a two-tile corridor or a door
+    chamber slightly shorter than the sprite. Where a ceiling and a floor face each other with a gap of at least
+    `need - slack` but less than `need`, the ceiling's underside moves up by the deficit (the picture is not changed).
+    """
+    for ceiling in rects:
+        bottom = ceiling[1] + ceiling[3]
+        for floor in rects:
+            if floor is ceiling: continue
+            gap = floor[1] - bottom
+            if not (need - slack <= gap < need - .01): continue
+            if min(ceiling[0] + ceiling[2], floor[0] + floor[2]) - max(ceiling[0], floor[0]) < overlap: continue
+            deficit = need - gap
+            if ceiling[3] - deficit >= 4:
+                ceiling[3] = round(ceiling[3] - deficit, 2); bottom = ceiling[1] + ceiling[3]
+    return rects
+
+
+def derive_lake_collision(scene, level, tiles, strip_index, area='LAKE', material=lake_material, coverage=.8, edge_slack=None, visible=None, fill_mass=False, headroom=False, prune=None, no_add=None):
     """Measure Lake platforms from the painting, using the tile map only to find where platforms are.
 
     Each exposed run of solid cells is located in the picture: its top is the first painted row
     that is mostly platform material (rope posts and chains are thinner), its left/right edges
     follow the painted material and its underside follows the painted thickness (decks) or the
-    original mass (masonry). The picture itself is never changed.
+    original mass (masonry). The picture itself is never changed. With `visible` (a coverage fraction), cells
+    that the painting shows as solid material also count as solid, even where the tile map calls them scenery.
     """
     grid = np.array(level['strips'][strip_index]).reshape(level['h'], level['w'])
     solid = np.array(tiles['solid'], bool)[grid]
     mat = material(scene)
+    if visible is not None or prune is not None:
+        # Picture first: a cell the painting shows as solid material is solid in the painted collision, even
+        # where the original map treats that decorative tile as scenery (art-first; Original is unchanged).
+        cell = mat.reshape(level['h'], 16 * SCALE, level['w'], 16 * SCALE).mean(axis=(1, 3))
+        # `prune`: the picture wins in the other direction too. A map-solid cell with (almost) nothing painted in it is
+        # dropped, so a pipe the painter drew a cell shorter than the guide does not leave an invisible solid behind.
+        if prune is not None: solid = solid & (cell >= prune)
+        if visible is not None:
+            add = cell >= visible
+            if no_add:       # (boxes, allowed material): inside a box only the allowed material may add solid cells
+                boxes, allowed = no_add
+                allowed_cell = allowed(scene).reshape(level['h'], 16 * SCALE, level['w'], 16 * SCALE).mean(axis=(1, 3))
+                for x0, y0, x1, y1 in boxes:
+                    rows, cols = slice(int(y0 // 16), int(-(-y1 // 16))), slice(int(x0 // 16), int(-(-x1 // 16)))
+                    add[rows, cols] = allowed_cell[rows, cols] >= visible
+                add |= allowed_cell >= visible * .65     # the allowed material (grass) counts at a lower coverage, so turf is continuous
+            solid = solid | add
     rects = []
     for row in range(level['h']):
         above = np.zeros(level['w'], bool) if row == 0 else solid[row - 1]
@@ -265,9 +426,26 @@ def derive_lake_collision(scene, level, tiles, strip_index, area='LAKE', materia
                 if all(band[min(mat.shape[0] - 1, y + k)] < .5 for k in range(8)): measured = y / SCALE; break
             bottom = min(nominal_bottom, max(measured, top + 4))
             rects.append([float(left), float(top), float(right - left), float(bottom - top), 'ground'])
+    if headroom: ensure_headroom(rects)
+    if fill_mass:
+        # Stacked blocks have dark bevels that can end a measured underside early. Every solid cell that sits
+        # directly under another solid cell and is not inside a measured rectangle still gets collision, so a
+        # mass of blocks is never walkable from the side. Cells under open air (slabs, corridors) are untouched.
+        def covered(cx, cy):
+            return any(r[0] <= cx < r[0] + r[2] and r[1] <= cy < r[1] + r[3] for r in rects)
+        for row in range(1, level['h']):
+            run = None
+            for col in range(level['w'] + 1):
+                gap = col < level['w'] and solid[row, col] and solid[row - 1, col] and not covered(col * 16 + 8, row * 16 + 8)
+                if gap and run is None: run = col
+                if not gap and run is not None:
+                    rects.append([float(run * 16), float(row * 16), float((col - run) * 16), 16., 'ground']); run = None
     doors = []
-    for record in original_doors(strip_index, area):
-        door = measure_door(scene, record, rects, lake=True)
+    # CAVE draws no door at all (its transition tile is plain wall), so there is no opening to measure: the original
+    # door records stay in use and no dark brick can be mistaken for a doorway.
+    for record in ([] if area == 'CAVE' else original_doors(strip_index, area)):
+        door = measure_door(scene, record, rects, lake=True, double=(area in ('BASE', 'SHED', 'CASTLE', 'COMP')),
+                            search=DOOR_SEARCH.get((area, strip_index, record['slot']), 2), dark_max=12 if area == 'COMP' else 40)
         if door is None: continue
         doors.append(door['door']); rects.extend(door['steps'])
     rects = [[round(float(x), 2), round(float(y), 2), round(float(w), 2), round(float(min(h, 160 - y)), 2), kind]

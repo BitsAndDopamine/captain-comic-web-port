@@ -58,7 +58,7 @@ class ExportedObstacleTests(unittest.TestCase):
         if not manifest['scenes']: self.skipTest('No local scene masters')
         for entry in manifest['scenes']:
             strip, area = entry['strip'], entry['area']
-            folder = {'FOREST': 'forest_scene', 'LAKE': 'lake_scene', 'SPACE': 'space_scene'}[area]
+            folder = {'FOREST': 'forest_scene', 'LAKE': 'lake_scene', 'SPACE': 'space_scene', 'BASE': 'base_scene', 'CAVE': 'cave_scene', 'SHED': 'shed_scene', 'CASTLE': 'castle_scene', 'COMP': 'comp_scene'}[area]
             with Image.open(ROOT / 'web' / entry['sheet']) as image: art = np.array(image.convert('RGBA'))
             with Image.open(ROOT / f'local-art/remastered/{folder}/{area}_{strip}_painted_panels.png') as image:
                 master = np.array(image.convert('RGBA'))

@@ -327,6 +327,11 @@ def main(guides_only=False):
         custom = console_hud() if name == 'SYS003' else legend_screen(sprites, sheets) if name == 'SYS004' else score_screen() if name == 'SYS005' else None
         revealed = name in palette['reveal']['screens']
         final = remastered_screens.screen(name) if revealed else None
+        if name == 'SYS004':      # painted starfield, original labels, the same HD art as in play
+            def icon_tile(sprite, frame):
+                w = sprites[sprite]['w'] * SCALE
+                return sheets[sprite][:, frame * w:(frame + 1) * w]
+            final = remastered_screens.legend_screen(icon_tile)
         if final is not None:
             custom = final
         ext = 'webp' if final is not None else 'png'

@@ -96,6 +96,44 @@ class ScreenTests(unittest.TestCase):
         self.assertGreater(xs.max() - xs.min(), (x1 - x0) * .9, 'the logo fills the original title width')
 
 
+class LegendTests(unittest.TestCase):
+    SPRITES = json.loads((ROOT / 'web/assets/sprites.json').read_text())
+
+    def original_icon(self, name, frame):
+        sheet = np.array(Image.open(ROOT / 'web' / self.SPRITES[name]['sheet']).convert('RGBA'))
+        return sheet[:, frame * 16:(frame + 1) * 16]
+
+    def test_every_icon_sits_where_the_original_legend_draws_it(self):
+        original = np.array(Image.open(ROOT / 'web/assets/sys/SYS004.png').convert('RGB'))
+        self.assertEqual(len(R.LEGEND_ICONS), 24, '10 items + 14 enemies')
+        for name, frame, x, y in R.LEGEND_ICONS:
+            icon = self.original_icon(name, frame); opaque = icon[:, :, 3] > 128
+            match = (original[y:y + 16, x:x + 16][opaque] == icon[:, :, :3][opaque]).all(axis=1).mean()
+            self.assertGreater(match, .85, f'{name} frame {frame} at ({x},{y}) matches the original by {match:.2f}')
+
+    def test_labels_are_the_original_glyph_pixels_outside_the_icon_boxes(self):
+        face, plate = R.legend_text_masks()
+        self.assertGreater(face.sum(), 1500)
+        for _, _, x, y in R.LEGEND_ICONS:
+            self.assertFalse(face[y:y + 16, x:x + 16].any(), 'icon pixels are not lettering')
+        original, _ = R.text_masks('SYS004')
+        self.assertTrue((face <= original).all(), 'no glyph pixel is invented')
+
+    @unittest.skipUnless(MASTERS, 'local screen masters not installed')
+    def test_legend_uses_the_supplied_icon_art_and_is_opaque_hd(self):
+        calls = []
+
+        def tile(name, frame):
+            calls.append((name, frame))
+            out = np.zeros((64, 64, 4), np.uint8); out[16:48, 16:48] = (255, 0, 255, 255)
+            return out
+        image = R.legend_screen(tile)
+        self.assertEqual(image.shape, (800, 1280, 4)); self.assertTrue((image[:, :, 3] == 255).all())
+        self.assertEqual(calls, [(n, f) for n, f, _, _ in R.LEGEND_ICONS])
+        for _, _, x, y in R.LEGEND_ICONS:
+            np.testing.assert_allclose(image[y * 4 + 32, x * 4 + 32, :3], (255, 0, 255), atol=2, err_msg='icon centre')
+
+
 @unittest.skipUnless(PACK.exists() and MASTERS, 'remastered pack with painted screens not exported')
 class ExportTests(unittest.TestCase):
     def test_pack_lists_every_reveal_step_and_shares_identical_images(self):
@@ -112,6 +150,12 @@ class ExportTests(unittest.TestCase):
             self.assertEqual(entries[f'palette:{name}:4']['sheet'], final['sheet'], 'the last step is the finished screen')
         self.assertNotEqual(entries['palette:SYS000:3']['sheet'], entries['sys:SYS000']['sheet'], 'title step 3 has white outlines')
         self.assertEqual(entries['palette:SYS001:3']['sheet'], entries['sys:SYS001']['sheet'])
+
+    def test_legend_is_a_painted_webp_screen(self):
+        entry = {e['key']: e for e in json.loads(PACK.read_text())['entries']}['sys:SYS004']
+        self.assertTrue(entry['sheet'].endswith('.webp'))
+        with Image.open(ROOT / 'web' / entry['sheet']) as image:
+            self.assertEqual(image.size, (1280, 800))
 
 
 class FontTests(unittest.TestCase):

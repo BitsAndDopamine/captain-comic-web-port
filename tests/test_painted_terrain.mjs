@@ -119,7 +119,7 @@ test('every painted door can be reached on foot and is usable there', () => {
     for (let i = 0; i < 40 && Math.abs(p.x + p.w / 2 - centre) > 4; i++) p.tick({ [side < 0 ? 'right' : 'left']: true }, w);
     return p;
   };
-  const checked = { FOREST: 0, LAKE: 0, SPACE: 0 };
+  const checked = { FOREST: 0, LAKE: 0, SPACE: 0, BASE: 0 };
   for (const scene of manifest.scenes) for (const door of scene.collision.doors) {
     const terrain = new PaintedTerrain(scene.collision), w = { area: scene.area, paintedTerrain: terrain, stripData: { leftStrip: null, rightStrip: null } };
     const centre = door.x + door.w / 2, sill = door.sill ?? door.y + door.h, label = `${scene.area} strip ${scene.strip} door ${door.slot}`;
@@ -133,7 +133,11 @@ test('every painted door can be reached on foot and is usable there', () => {
         for (let d = 60; d >= 20 && startX === null; d -= 4) {
           const x = Math.round(centre + side * d);
           let level = true;
-          for (let k = 0; k <= d; k += 4) if (terrain.support(Math.round(centre + side * k) - 6, 12, sill - .6, sill + .6, sill) === null) level = false;
+          for (let k = 0; k <= d; k += 4) {
+            const at = Math.round(centre + side * k) - 6, body = player(at, sill);
+            // The whole approach must be level floor and free of solid walls (a block mass beside the door is not a start).
+            if (terrain.support(at, 12, sill - .6, sill + .6, sill) === null || terrain.overlaps(body.x, body.y + body.h - 32, body.w, 32)) level = false;
+          }
           if (level) { startX = x; ground = sill; }
         }
         if (startX === null && terrain.rects.some(r => r[4] === 'stair' && Math.abs(r[0] + r[2] / 2 - centre) < 3)) {
@@ -152,4 +156,24 @@ test('every painted door can be reached on foot and is usable there', () => {
     checked[scene.area] += sides;
   }
   assert.ok(checked.FOREST >= 6); assert.ok(checked.LAKE >= 3); assert.ok(checked.SPACE >= 2);
+  if (manifest.scenes.some(scene => scene.area === 'BASE')) assert.ok(checked.BASE >= 6, `BASE doors reached on foot: ${checked.BASE}`);
+});
+
+test('walking over a one-tile pit with the key held drops into it, as in DOS (vertical before horizontal drift)', () => {
+  const w = world(collision([[0, 144, 416, 16, 'ground'], [432, 144, 400, 16, 'ground']]));
+  for (const start of [376, 384]) {
+    const p = player(start + 2, 144); p.onGround = true; p.facing = 1;
+    let lowest = 0;
+    for (let i = 0; i < 12; i++) { p.tick({ right: true }, w); lowest = Math.max(lowest, p.y + p.h); }
+    assert.ok(lowest > 160, `start ${start}: fell below the floor (feet ${lowest})`);
+    assert.ok(p.x - 2 < 432 && p.dead !== undefined, 'did not drift across to the far side');
+  }
+});
+
+test('a wide pit and a jump across a one-tile pit both still work', () => {
+  const w = world(collision([[0, 144, 416, 16, 'ground'], [432, 144, 400, 16, 'ground']]));
+  const p = player(408, 144); p.onGround = true; p.facing = 1;
+  p.sampleInput({ jump: true, jumpPressed: true, right: true });
+  for (let i = 0; i < 30; i++) p.tick({ jump: i < 4, right: true }, w);
+  assert.ok(p.x - 2 >= 432 && Math.abs(p.y + p.h - 144) < .01 && p.onGround, `landed beyond the pit (x ${p.x}, feet ${p.y + p.h})`);
 });

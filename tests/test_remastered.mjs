@@ -156,10 +156,20 @@ test('complete-scene pilot scrolls in world coordinates with unchanged geometry 
   assert.ok(f.ctx.calls.every(call => call[0] === world.tiles.img));
 });
 
-test('scene doors stay separate at exact original positions and use HD door frames', async () => {
+test('a door without a measured painted opening draws no closed-door overlay (CAVE has no door art)', async () => {
   const f = paintedFixture(), mode = new RemasteredMode(f.canvas, f.assets, f); await mode.toggle();
   const world = { area: 'FOREST', stripIndex: 0, w: 128, h: 10, tiles: { img: f.assets.tiles.FOREST.img, cols: 16 },
-    stripData: { doors: [{ x: 96, y: 96 }] }, areaData: { transitionTiles: [48, 49, 48, 49] } };
+    stripData: { doors: [{ slot: 0, x: 96, y: 96 }] }, areaData: { transitionTiles: [5, 5, 5, 5] } };
+  drawTilemap(mode.context, world, { x: 7, y: 7, w: 196, h: 162 }, 24, 0);
+  assert.equal(f.ctx.calls.length, 1, 'only the scene: no 32x32 patch of plain-wall tiles over the painting');
+});
+
+test('scene doors stay separate at exact original positions and use HD door frames', async () => {
+  const f = paintedFixture(), mode = new RemasteredMode(f.canvas, f.assets, f);
+  f.manifest.scenes[0].collision.doors = [{ slot: 0, x: 96, y: 96, w: 32, h: 32, sill: 128 }];
+  await mode.toggle();
+  const world = { area: 'FOREST', stripIndex: 0, w: 128, h: 10, tiles: { img: f.assets.tiles.FOREST.img, cols: 16 },
+    stripData: { doors: [{ slot: 0, x: 96, y: 96 }] }, areaData: { transitionTiles: [48, 49, 48, 49] } };
   const pf = { x: 7, y: 7, w: 196, h: 162 };
   drawTilemap(mode.context, world, pf, 24, 0);
   assert.equal(f.ctx.calls.length, 5, 'one scene plus four closed-door cells');

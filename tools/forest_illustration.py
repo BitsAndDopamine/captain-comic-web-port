@@ -156,6 +156,35 @@ def capacity_icon(source, bank):
     return forest_items.over(np.array(art), forest_items.fireball_frame(32, bank), 16, 32)
 
 
+def centred_cells(atlas, count):
+    """Split a sheet into `count` frames at its widest empty column gaps; centre each frame's bounding box in a common window."""
+    occupied = (atlas[:, :, 3] > 16).any(axis=0); columns = np.flatnonzero(occupied)
+    first, last = columns.min(), columns.max()
+    gaps = []                                              # (length, start) of empty runs between the first and last content column
+    start = None
+    for x in range(first, last + 1):
+        if not occupied[x] and start is None: start = x
+        if occupied[x] and start is not None: gaps.append((x - start, start)); start = None
+    cuts = sorted(start for _, start in sorted(gaps, reverse=True)[:count - 1])
+    if len(cuts) != count - 1: raise ValueError(f'expected {count} frames separated by empty gaps')
+    edges = [first] + [c for c in cuts] + [last + 1]
+    parts = []
+    for n in range(count):
+        part = atlas[:, edges[n]:edges[n + 1]]
+        ys, xs = np.nonzero(part[:, :, 3] > 16)
+        parts.append((part, (xs.min() + xs.max() + 1) / 2, (ys.min() + ys.max() + 1) / 2, xs.max() - xs.min() + 1, ys.max() - ys.min() + 1))
+    window_w = int(max(p[3] for p in parts)) + 8; window_h = int(max(p[4] for p in parts)) + 8
+    cells = []
+    for part, cx, cy, _, _ in parts:
+        cell = np.zeros((window_h, window_w, 4), np.uint8)
+        x0 = int(round(window_w / 2 - cx)); y0 = int(round(window_h / 2 - cy))
+        sx0, sy0 = max(0, -x0), max(0, -y0)
+        w = min(part.shape[1] - sx0, window_w - max(0, x0)); h = min(part.shape[0] - sy0, window_h - max(0, y0))
+        cell[max(0, y0):max(0, y0) + h, max(0, x0):max(0, x0) + w] = part[sy0:sy0 + h, sx0:sx0 + w]
+        cells.append(cell)
+    return cells
+
+
 class ForestIllustration:
     def __init__(self, sprites, resample):
         self.sprites = sprites; self.resample = resample; self.overrides = {}; self.terrain = {}; self.available = []
@@ -174,6 +203,11 @@ class ForestIllustration:
         self.load_birds()
         self.load_lake_enemies()
         self.load_space_enemies()
+        self.load_base_enemies()
+        self.load_cave_enemies()
+        self.load_shed_enemies()
+        self.load_castle_enemies()
+        self.load_comp_enemies()
         self.load_items()
         self.load_terrain()
         return self
@@ -224,13 +258,42 @@ class ForestIllustration:
         if self.load_cells('ROCK', 'rock_actions.png', 4): self.available.append('rock')
         if self.load_cells('SAUCER', 'saucer_actions.png', 4): self.available.append('saucer')
 
-    def load_cells(self, name, filename, count):
-        """Equal-width cells on a white/keyed sheet, one shared crop box so the body stays in place."""
+    def load_base_enemies(self):
+        """Glow globe (own illustration, four frames), 64x64 per frame; the bug-eyes art comes from Lake."""
+        if self.load_cells('GLOBE', 'globe_actions.png', 4): self.available.append('globe')
+
+    def load_cave_enemies(self):
+        """Frog (one bank) and wasp-bee (drawn facing left, bank +3 is the exact mirror), 64x64 per frame.
+
+        The bee art is shared by every area that uses BEE (Cave, Shed, Castle)."""
+        if self.load_cells('FROG', 'frog_actions.png', 3): self.available.append('frog')
+        if self.load_cells('BEE', 'bee_actions.png', 3, mirror_bank=True): self.available.append('bee')
+
+    def load_shed_enemies(self):
+        """Striped toy ball (own illustration, four frames), 64x64 per frame; shared by Shed and Castle."""
+        if self.load_cells('BALL', 'ball_actions.png', 4): self.available.append('ball')
+
+    def load_comp_enemies(self):
+        """Three computer-world sparks (own illustrations): pulsing spark, orbiting quantum bit, sparkle lattice."""
+        if self.load_cells('STAR1', 'star1_actions.png', 4, recentre=True): self.available.append('star1')
+        if self.load_cells('STAR2', 'star2_actions.png', 4, recentre=True): self.available.append('star2')
+        if self.load_cells('STAR3', 'star3_actions.png', 3, recentre=True): self.available.append('star3')
+
+    def load_castle_enemies(self):
+        """Tumbling gem-cube (own illustration, four frames: diamond, square, diamond, square), 64x64 per frame."""
+        if self.load_cells('CUBE', 'cube_actions.png', 4): self.available.append('cube')
+
+    def load_cells(self, name, filename, count, mirror_bank=False, recentre=False):
+        """Equal-width cells on a white/keyed sheet, one shared crop box so the body stays in place.
+
+        `recentre` is for symmetric, spinning or pulsing objects whose frames the painter did not space evenly: the
+        frames are split at the widest empty gaps and each is centred on its own bounding box."""
         path = ART / filename
         if not path.exists(): return False
         atlas = remove_matte(read_rgba(path)); height, width = atlas.shape[:2]
         third = width // count
         cells = [atlas[:, n * third:(n + 1) * third] for n in range(count)]
+        if recentre: cells = centred_cells(atlas, count)
         ys, xs = np.where(np.any([c[:, :, 3] > 16 for c in cells], axis=0))
         box = (ys.min(), ys.max() + 1, xs.min(), xs.max() + 1)
         factor = min(60 / (box[3] - box[2]), 60 / (box[1] - box[0]))
@@ -239,6 +302,7 @@ class ForestIllustration:
             frame = np.zeros((64, 64, 4), np.uint8)
             frame[(64 - h) // 2:(64 - h) // 2 + h, (64 - w) // 2:(64 - w) // 2 + w] = forest_items.resize_rgba(cell[box[0]:box[1], box[2]:box[3]], w, h)
             self.register(name, n, frame)
+            if mirror_bank: self.register(name, n + count, frame[:, ::-1].copy())
         return True
 
     def load_items(self):

@@ -99,6 +99,11 @@ downward correction on the following tick (`DS:d3f7`). Landing snaps Y with
 `(y+1)&254`, clears airborne and vertical velocity; the landing guard also
 avoids snapping from the bottom-of-screen fall/death path.
 
+**Painted terrain keeps the same order.** In the air the original applies the vertical displacement first, then the
+horizontal drift, then the landing probe. `paintedPlayerTick` does the same: with the order reversed, stepping off a
+one-tile (16 px) pit drifted 8 px sideways first and landed on the far block's edge, so BASE's narrow pits could be
+walked over without falling. Regression: `tests/test_painted_terrain.mjs` (one-tile pit).
+
 The odd-X adjacent-column checks matter because 8px movement can straddle two
 16px tiles. A larger generic AABB would make ledges and door platforms behave
 differently. Enemy contact uses yet another coordinate window (now implemented):

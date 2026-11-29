@@ -113,12 +113,14 @@ export function paintedPlayerTick(player, input, world, cameraX, boots) {
     else if (jump) v.velocity -= c.heldJumpVelocitySubtract;
     if (input.left) { player.facing = -1; player.momentum = Math.max(-c.horizontalMomentumCap, player.momentum - 1); }
     if (input.right) { player.facing = 1; player.momentum = Math.min(c.horizontalMomentumCap, player.momentum + 1); }
-    if (player.momentum < 0) { player.momentum++; move(-1, true); }
-    if (player.momentum > 0 && !player.pendingStrip) { player.momentum--; move(1, true); }
+    // DOS order (0x18a4): vertical displacement first, then the horizontal drift. Stepping off a one-tile pit
+    // therefore drops before the sideways step, and the far block's edge is never under the body to land on.
     const delta = (v.velocity >> 3) * 8;
     const result = terrain.vertical(x + 2, y, 12, 32, delta);
     y = result.y;
     v.velocity = Math.min(c.verticalVelocityCap, v.velocity + (world.area === 'SPACE' ? c.spaceGravityPerTick : c.gravityPerTick));
+    if (player.momentum < 0) { player.momentum++; move(-1, true); }
+    if (player.momentum > 0 && !player.pendingStrip) { player.momentum--; move(1, true); }
     if (result.hit) { if (delta >= 0) v.airborne = false; v.velocity = 0; v.ceilingPush = 0; }
     if (v.airborne) player.pose = 4;
   }

@@ -1,4 +1,4 @@
-"""Remastered title, story and ending screens (SYS000..SYS002) at 4x.
+"""Remastered title, story, ending and legend screens (SYS000..SYS002, SYS004) at 4x.
 
 The painted pieces are local masters (`local-art/remastered/screens/`):
   title_logo.png            painted logo on a flat white matte
@@ -243,10 +243,10 @@ def text_masks(name):
     return face, plate
 
 
-def smooth_mask(mask):
+def smooth_mask(mask, sigma=2.7, lo=.36, hi=.64):
     big = np.kron(mask.astype(np.float32), np.ones((S, S), np.float32))
     big = np.pad(big, 40, mode='edge')
-    return smoothstep(gauss(big, 2.7), .36, .64)[40:-40, 40:-40]
+    return smoothstep(gauss(big, sigma), lo, hi)[40:-40, 40:-40]
 
 
 def bevel(alpha, size=5.0, strength=1.0):
@@ -270,8 +270,15 @@ def lettering(name, step):
     back = backdrop('space_backdrop_a.png', flip=(name == 'SYS002'))
     if back is None:
         return None
-    face_m, plate_m = text_masks(name)
-    face, plate = smooth_mask(face_m), smooth_mask(plate_m)
+    return typeset(back, *text_masks(name), step)
+
+
+def typeset(back, face_m, plate_m, step, fine=False):
+    """Finish original-glyph masks (logical resolution) as bevelled, outlined, glowing lettering over `back`.
+
+    `fine` is for the legend's one-pixel-stroke font: a tighter, slightly bolder smoothing that keeps the counters open.
+    """
+    face, plate = (smooth_mask(face_m, 1.5, .3, .55), smooth_mask(plate_m, 1.5, .3, .55)) if fine else (smooth_mask(face_m), smooth_mask(plate_m))
     plate = np.maximum(plate, face)
     plate_top, plate_bottom, face_top, face_bottom, glow = STYLES[min(step, 3)]
     # Vertical shading restarts for every text line so each row of letters is lit alike.
@@ -297,6 +304,55 @@ def lettering(name, step):
         - face_color * np.clip(-b, 0, 1) * .35
     out = over(out, np.clip(face_color, 0, 255), face)
     return np.clip(out, 0, 255).astype(np.uint8)
+
+
+# ------------------------------------------------------------------ the legend
+
+# SYS004 icons as the original draws them: (sprite, frame, x, y), found by matching the sprite pixels in
+# the original screen (tests/test_remastered_screens.py re-checks every position). GLOBE's frame is the
+# dithered, sparkling one, so it matches only ~88 %.
+LEGEND_ICONS = [
+    ('ITEMS', 0, 40, 8), ('ITEMS', 2, 124, 8), ('ITEMS', 4, 200, 8),
+    ('ITEMS', 1, 40, 30), ('ITEMS', 3, 124, 30), ('ITEMS', 8, 200, 30),
+    ('ITEMS', 5, 40, 52), ('ITEMS', 6, 124, 52), ('ITEMS', 7, 200, 52), ('ITEMS', 14, 123, 77),
+    ('BIRD', 5, 8, 112), ('BIRD2', 5, 92, 112), ('BUG', 1, 168, 112), ('FB', 1, 248, 112),
+    ('BALL', 0, 8, 134), ('CUBE', 0, 92, 134), ('GLOBE', 1, 168, 134), ('FROG', 1, 248, 134),
+    ('BEE', 4, 8, 156), ('STAR1', 3, 92, 156), ('STAR2', 2, 168, 156), ('STAR3', 1, 248, 156),
+    ('SAUCER', 2, 92, 177), ('ROCK', 1, 168, 177),
+]
+
+
+def legend_text_masks():
+    """Original label pixels: the light-green glyphs outside every 16x16 icon box."""
+    face, _ = text_masks('SYS004')
+    face = face.copy()
+    for _, _, x, y in LEGEND_ICONS:
+        face[y:y + 16, x:x + 16] = False
+    return face, face
+
+
+def legend_screen(icon_tile):
+    """RGBA 1280x800 SYS004: painted starfield, the original labels typeset in place, and the HD icons.
+
+    `icon_tile(name, frame)` returns the 64x64 RGBA remastered frame (the art used in play).
+    """
+    back = backdrop('space_backdrop_a.png', flip=True)
+    if back is None:
+        return None
+    out = typeset(back, *legend_text_masks(), 3, fine=True).astype(np.float32)
+    for name, frame, x, y in LEGEND_ICONS:
+        tile = icon_tile(name, frame)
+        if tile is None:
+            return None
+        alpha = np.zeros((H, W), np.float32)
+        rgb = np.zeros((H, W, 3), np.float32)
+        h, w = tile.shape[:2]
+        alpha[y * S:y * S + h, x * S:x * S + w] = tile[:, :, 3] / 255
+        rgb[y * S:y * S + h, x * S:x * S + w] = tile[:, :, :3]
+        shadow = shift(gauss(np.pad(alpha, 30), 3.0), 5, 4)[30:-30, 30:-30]
+        out = over(out, (2, 4, 14), np.clip(shadow * .8, 0, .8))
+        out = over(out, rgb, alpha)
+    return np.dstack([np.clip(out, 0, 255).astype(np.uint8), np.full((H, W), 255, np.uint8)])
 
 
 def screen(name, step=STEPS - 1):

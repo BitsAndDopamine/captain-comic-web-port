@@ -3,8 +3,8 @@
 The footer button, labelled **Slop remaster** while this mode is unfinished (its internal id and
 setting key stay `remastered`), toggles illustrated/comic game art and a separate
 1980s cassette-futurist interface. The current artistic reinterpretation pass is
-limited to the **player, Forest strips 0–2, Lake strips 0–2 and Space (moon) strips 0–2** (see
-[art_prompts_lake.md](art_prompts_lake.md), [art_prompts_space.md](art_prompts_space.md)). Other area-specific scenery keeps
+limited to the **player, Forest strips 0–2, Lake strips 0–2, Space (moon) strips 0–2, BASE (space station) strips 0–2, CAVE (magenta cavern) strips 0–2, SHED (stone storeroom) strips 0–2, CASTLE (night castle halls) strips 0–2 and COMP (inside a computer) strips 0–2: every area is painted now** (see
+[art_prompts_lake.md](art_prompts_lake.md), [art_prompts_space.md](art_prompts_space.md), [art_prompts_base.md](art_prompts_base.md), [art_prompts_cave.md](art_prompts_cave.md), [art_prompts_shed.md](art_prompts_shed.md), [art_prompts_castle.md](art_prompts_castle.md), [art_prompts_comp.md](art_prompts_comp.md)). Other area-specific scenery keeps
 the preceding original-derived comic treatment. **All three Forest strips now
 use complete painted scenes**, superseding the unsuccessful tile-seam experiments.
 The approved strip-0 painting is unchanged; strips 1–2 extend its style.
@@ -250,7 +250,8 @@ SYS000 (title), SYS001 (story) and SYS002 (ending) have painted Remastered versi
 starfield backdrops, with the story/ending lettering typeset from the original glyph pixels so the
 wording and positions are identical. The five-step DOS palette reveal is reproduced. The startup notice
 and registration pages are amber VT323 terminal text in the grey plastic bezel. The legend (SYS004) is
-still the original-derived screen and waits until every item and enemy is redrawn. Details, prompts and
+painted too: the same starfield, the original labels typeset in place and the in-play HD item/enemy art at the
+original icon positions. Details, prompts and
 the bundled-font rule: [art_prompts_screens.md](art_prompts_screens.md).
 
 ## Audio

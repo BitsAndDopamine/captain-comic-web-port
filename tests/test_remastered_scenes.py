@@ -42,7 +42,7 @@ class ScenePreparationTests(unittest.TestCase):
         np.testing.assert_array_equal(out[64, 0], scene[64, 0], 'no artificial ledge painted over the image')
 
     def test_missing_local_master_exports_no_painting_and_malformed_master_is_not_stretched(self):
-        with tempfile.TemporaryDirectory() as directory, patch('remastered_scenes.AREA_ART', {'FOREST': Path(directory), 'LAKE': Path(directory), 'SPACE': Path(directory)}):
+        with tempfile.TemporaryDirectory() as directory, patch('remastered_scenes.AREA_ART', {'FOREST': Path(directory), 'LAKE': Path(directory), 'SPACE': Path(directory), 'BASE': Path(directory), 'CAVE': Path(directory), 'SHED': Path(directory), 'CASTLE': Path(directory), 'COMP': Path(directory)}):
             self.assertEqual(export_scenes(None), [])
         with self.assertRaisesRegex(ValueError, '1586x992'):
             assemble_panels(np.zeros((100, 100, 4), np.uint8), None)
@@ -125,7 +125,7 @@ class ScenePreparationTests(unittest.TestCase):
 class ExportedSceneTests(unittest.TestCase):
     def test_whole_strip_is_opaque_hd_and_has_exact_open_door_registration(self):
         manifest = json.loads((ROOT / 'web/assets/remastered/manifest.json').read_text())
-        for name, folder in (('FOREST', 'forest_scene'), ('LAKE', 'lake_scene'), ('SPACE', 'space_scene')):
+        for name, folder in (('FOREST', 'forest_scene'), ('LAKE', 'lake_scene'), ('SPACE', 'space_scene'), ('BASE', 'base_scene'), ('CAVE', 'cave_scene'), ('SHED', 'shed_scene'), ('CASTLE', 'castle_scene'), ('COMP', 'comp_scene')):
             self.check_area(manifest, name, folder)
 
     def check_area(self, manifest, name, folder):
@@ -139,10 +139,13 @@ class ExportedSceneTests(unittest.TestCase):
             with Image.open(ROOT / 'web' / scene['sheet']) as image:
                 self.assertEqual(image.size, (8192, 640)); data = np.array(image)
             self.assertTrue(np.all(data[:, :, 3] == 255))
-            self.assertEqual({d['slot'] for d in scene['collision']['doors']}, {d['slot'] for d in area['strips'][scene['strip']]['doors']})
+            # CAVE draws no door art, so its doors are not measured (the original records are used).
+            expected_doors = set() if name == 'CAVE' else {d['slot'] for d in area['strips'][scene['strip']]['doors']}
+            self.assertEqual({d['slot'] for d in scene['collision']['doors']}, expected_doors)
             for door in scene['collision']['doors']:
-                x, y = round((door['x'] + door['w'] / 2) * 4), round((door['y'] + door['h'] / 2) * 4)
-                self.assertLess(int(data[y, x, :3].max()), 40, 'measured interior is the existing painted opening')
+                x0, x1 = round(door['x'] * 4), round((door['x'] + door['w']) * 4); y = round((door['y'] + door['h'] / 2) * 4)
+                # A double door has a frame post in the middle: some pixel across the opening must be dark.
+                self.assertLess(int(data[y, x0:x1, :3].max(axis=1).min()), 40, 'measured interior is the existing painted opening')
             self.assertEqual(len(scene['panelJoins']), 2)
             self.assertTrue(664 <= scene['panelJoins'][0] <= 744)
             self.assertTrue(1304 <= scene['panelJoins'][1] <= 1384)

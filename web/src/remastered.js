@@ -57,7 +57,10 @@ export function remasteredContext(context, replacements, scenes = new Map()) {
         // subsequently draws over these exact same 32x32 gameplay rectangles.
         for (const original of world.doors ?? world.stripData?.doors ?? []) {
           const measured = scene.collision?.doors.find(d => d.slot === original.slot);
-          const door = measured ? { ...original, ...measured, painting: true } : original;
+          // An area whose original draws no door art (CAVE: the transition tile is plain wall) has no painted
+          // opening either; a 32x32 patch of that tile over the painting would only show as a stray box.
+          if (!measured) continue;
+          const door = { ...original, ...measured, painting: true };
           const width = door.painting ? door.w : 32, height = door.painting ? door.h : 32;
           if (door.x + width <= camX || door.x >= camX + pf.w) continue;
           for (let row = 0; row < 2; row++) for (let col = 0; col < 2; col++) {

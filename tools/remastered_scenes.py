@@ -13,14 +13,18 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from forest_scene_registration import register_wood, register_ledges, sample_grid
-from painted_collision import derive_collision, space_material
+from painted_collision import base_material, castle_material, cave_material, comp_material, derive_collision, shed_material, space_material
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'web/assets'
 ART = ROOT / 'local-art/remastered/forest_scene'
 AREA_ART = {'FOREST': ART, 'LAKE': ROOT / 'local-art/remastered/lake_scene',
-            'SPACE': ROOT / 'local-art/remastered/space_scene'}
+            'SPACE': ROOT / 'local-art/remastered/space_scene', 'BASE': ROOT / 'local-art/remastered/base_scene',
+            'CAVE': ROOT / 'local-art/remastered/cave_scene', 'SHED': ROOT / 'local-art/remastered/shed_scene',
+            'CASTLE': ROOT / 'local-art/remastered/castle_scene',
+            'COMP': ROOT / 'local-art/remastered/comp_scene'}
 GAP_HILL_TILES = {'SPACE': set(range(14, 20))}
+VOID_PITS = {'BASE', 'SHED', 'CASTLE'}     # areas whose bottom-row gaps are drawn as pure black voids in the guide
 PANEL_STARTS = (0, 640, 1280)
 PANEL_WIDTH = 768
 SCALE = 4
@@ -37,7 +41,12 @@ LAKE_LAYOUTS = {
     2: {'size': (1586, 992), 'rows': ((0, 330), (331, 329), (661, 331))},
 }
 SPACE_LAYOUTS = {n: {'size': (1586, 992), 'rows': ((0, 331), (331, 330), (661, 331))} for n in range(3)}
-LAYOUTS = {'FOREST': MASTER_LAYOUTS, 'LAKE': LAKE_LAYOUTS, 'SPACE': SPACE_LAYOUTS}
+BASE_LAYOUTS = {n: {'size': (1586, 992), 'rows': ((0, 331), (331, 330), (661, 331))} for n in range(3)}
+CAVE_LAYOUTS = BASE_LAYOUTS
+SHED_LAYOUTS = BASE_LAYOUTS
+CASTLE_LAYOUTS = BASE_LAYOUTS
+LAYOUTS = {'FOREST': MASTER_LAYOUTS, 'LAKE': LAKE_LAYOUTS, 'SPACE': SPACE_LAYOUTS, 'BASE': BASE_LAYOUTS, 'CAVE': CAVE_LAYOUTS, 'SHED': SHED_LAYOUTS,
+           'CASTLE': CASTLE_LAYOUTS, 'COMP': BASE_LAYOUTS}
 # Inner doorway bounds measured in the assembled strip-2 painting. Register the
 # complete surrounds before clearing/drawing the original 32x32 moving panels.
 PAINTED_PORTALS = ((1280, 112, 1280.25, 106.75, 1303.25, 141.25),
@@ -67,6 +76,13 @@ def write_guides(area='FOREST'):
             for column in range(level['w']):
                 if strip[last + column] in GAP_HILL_TILES[area] and not info['solid'][strip[last + column]]: strip[last + column] = 0
         guide = render_strip(tiles, info['cols'], strip, level['w'], level['h'])
+        if area in VOID_PITS:
+            # The grey station wall also shows through every gap in the deck, so pits are hard to see. The
+            # guide draws each pit as pure black open space (guide only; the game's tiles are unchanged).
+            bottom = (level['h'] - 1) * 16
+            for column in range(level['w']):
+                if not info['solid'][strip[(level['h'] - 1) * level['w'] + column]]:
+                    guide[bottom:bottom + 16, column * 16:column * 16 + 16] = (0, 0, 0, 255)
         Image.fromarray(guide).save(art / f'{area}_{index}_original.png')
         Image.fromarray(np.kron(guide, np.ones((2, 2, 1), np.uint8))).save(art / f'{area}_{index}_guide.png')
         panels = np.concatenate([guide[:, start:start + PANEL_WIDTH] for start in PANEL_STARTS], axis=0)
@@ -111,6 +127,16 @@ def assemble_panels(master, resample, strip_index=0, area='FOREST'):
             cost += (art(left) | art(right)).mean(axis=0) * 250
         if area == 'SPACE':  # keep joins in open space, never through rock, amber slabs or buildings
             cost += (space_material(left) | space_material(right)).mean(axis=0) * 250
+        if area == 'COMP':   # keep joins out of pipes, plates and hoses, where a double image would show
+            cost += (comp_material(left) | comp_material(right)).mean(axis=0) * 250
+        if area == 'CASTLE':   # keep joins out of stone and oak, where a double image would show
+            cost += (castle_material(left) | castle_material(right)).mean(axis=0) * 250
+        if area == 'SHED':   # keep joins out of stone and cubes, where a double image would show
+            cost += (shed_material(left) | shed_material(right)).mean(axis=0) * 250
+        if area == 'CAVE':   # keep joins out of rock and brick, where a double image would show
+            cost += (cave_material(left) | cave_material(right)).mean(axis=0) * 250
+        if area == 'BASE':   # keep joins out of the cyan blocks, where a double image would show
+            cost += (base_material(left) | base_material(right)).mean(axis=0) * 250
         cost = np.convolve(cost, np.ones(33) / 33, mode='same')
         margin = 24 * SCALE
         seam = int(np.argmin(cost[margin:-margin]) + margin)

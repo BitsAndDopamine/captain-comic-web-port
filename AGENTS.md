@@ -167,6 +167,18 @@
   pipeline above instead; the compositor is UNINTEGRATED (not used by the exporter,
   manifest, game or tests) and has known defects. See docs/forest_compose_status.md
   if it is ever revived.
+  BASE (space station, all 3 strips) too: docs/art_prompts_base.md; `base_material` (cyan blocks), pits drawn black in the guide
+  (`VOID_PITS`), `measure_door(double=True)` for the 2-leaf doors, `visible=` makes painted-cyan decor cells solid.
+  CAVE (magenta cavern, all 3 strips) too: docs/art_prompts_cave.md; `cave_material` (magenta rock + grey brick), no painted doors
+  (original draws none, original door records used). GLOBE, FROG and BEE enemy art is painted (`forest_cover/*_actions.png`;
+  BEE is shared by Cave/Shed/Castle and bank +3 is the exact mirror of the left-facing bank).
+  SHED (stone storeroom, all 3 strips) too: docs/art_prompts_shed.md; `shed_material` (cream stone + saturated cubes), pits black in the
+  guide (`VOID_PITS`), `visible=.5` makes painted tower-top cubes solid, `measure_door(double=True)`; BALL art is painted too.
+  CASTLE (night castle halls, all 3 strips) too: docs/art_prompts_castle.md; `castle_material` (silver granite + bright oak), `headroom=True`, CUBE art painted.
+  A scene master must be exactly 1586x992 (a wrong size is rejected): regenerate rather than rescale.
+  COMP (inside a computer, all 3 strips) too, the LAST area: docs/art_prompts_comp.md; `comp_material` (chrome, red coils, blue caps, grass),
+  `prune=` drops map-solid cells with nothing painted, `COMP_NO_ADD` keeps the cottage walk-through, `measure_door(search=, dark_max=)`; STAR1-3 art painted
+  (`centred_cells` splits uneven frame sheets). Every area and enemy is now painted; the SYS004 legend is painted too (see below).
   LAKE (all 3 strips) is painted the same way: docs/art_prompts_lake.md; collision is measured
   by painted_collision.derive_lake_collision, doors by measure_door; FB/BUG enemy art is
   new too. Scene files are scenes/<AREA>_<n>.png and remastered_scenes.AREA_ART lists areas.
@@ -184,7 +196,9 @@
   `local-art/remastered/screens/`, prompts in `docs/art_prompts_screens.md`); story/ending lettering is the
   original glyph pixels smoothed in place, NEVER model-painted text. Final/identical reveal steps share
   one lossy WebP (manifest allows .png/.webp). Notice/registration pages are amber VT323 terminal text.
-  SYS004 (legend) is deferred until all items/enemies are redrawn. Original mode untouched.
+  SYS004 (legend) is built by `remastered_screens.legend_screen`: mirrored `space_backdrop_a`, original label pixels typeset (`fine=True`, the
+  font has 1px strokes), and the same HD art as in play at the original icon positions (`LEGEND_ICONS`, checked against the original by tests;
+  GLOBE uses its sparkling frame 1). No new master or model call. Original mode untouched.
 - Pause/menu: Esc freezes the run; Continue/another key resumes, Q while paused
   quits to the startup notice (not score submission). Blur/hidden tabs auto-pause.
   `Game.paused` guards all simulation/transitions; menus freeze the startup too.

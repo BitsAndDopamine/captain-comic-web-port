@@ -1,0 +1,161 @@
+"""BASE (space station interior): painted-collision rules, double doors, pits in the guide."""
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import painted_collision as PC
+import remastered_scenes as RS
+
+CYAN, SLATE, SILVER = (20, 205, 225), (60, 78, 92), (170, 175, 180)
+
+
+def paint(h=160, w=128, color=SLATE):
+    scene = np.zeros((h * 4, w * 4, 4), np.uint8); scene[:, :] = (*color, 255)
+    return scene
+
+
+def fill(scene, x, y, w, h, color):
+    scene[int(y * 4):int((y + h) * 4), int(x * 4):int((x + w) * 4), :3] = color
+
+
+class MaterialTests(unittest.TestCase):
+    def test_only_turquoise_metal_counts_as_solid_block(self):
+        samples = {'cyan': CYAN, 'dark teal underside': (0, 150, 170)}
+        for name, color in samples.items():
+            self.assertTrue(PC.base_material(np.array([[(*color, 255)]], np.uint8))[0, 0], name)
+        for name, color in {'bulkhead': SLATE, 'silver frame': SILVER, 'blue planet': (40, 110, 210), 'green planet': (60, 175, 70),
+                            'red planet': (210, 70, 40), 'orange crystal': (230, 120, 50), 'black': (0, 0, 0)}.items():
+            self.assertFalse(PC.base_material(np.array([[(*color, 255)]], np.uint8))[0, 0], name)
+
+
+class DoorTests(unittest.TestCase):
+    def double_door(self, x=40, y=50):
+        scene = paint()
+        fill(scene, x - 2, y - 2, 36, 36, SILVER)                       # frame
+        fill(scene, x + 1, y + 1, 13, 29, (0, 0, 0)); fill(scene, x + 18, y + 1, 13, 29, (0, 0, 0))   # two dark leaves
+        fill(scene, 0, y + 32, 128, 8, CYAN)                            # the floor under the door
+        return scene
+
+    def test_double_door_with_a_post_in_the_middle_is_measured_as_one_opening(self):
+        scene = self.double_door()
+        rects = [[0, 82, 128, 8, 'ground']]
+        door = PC.measure_door(scene, {'slot': 7, 'x': 40, 'y': 50}, rects, lake=True, double=True)
+        self.assertIsNotNone(door)
+        opening = door['door']
+        self.assertAlmostEqual(opening['x'], 41, delta=.5); self.assertAlmostEqual(opening['w'], 30, delta=1)
+        self.assertAlmostEqual(opening['y'], 51, delta=.5)
+        self.assertEqual(opening['sill'], 82, 'the door stands on the floor block under it')
+        self.assertIsNone(PC.measure_door(scene, {'slot': 7, 'x': 40, 'y': 50}, rects, lake=True, double=False),
+                          'the single-opening search starts at the (silver) centre post and finds nothing')
+
+    def test_a_door_on_the_strip_edge_does_not_crash(self):
+        scene = paint()
+        fill(scene, 0, 0, 32, 32, SILVER); fill(scene, 1, 1, 13, 29, (0, 0, 0)); fill(scene, 18, 1, 13, 29, (0, 0, 0))
+        fill(scene, 0, 32, 128, 8, CYAN)
+        door = PC.measure_door(scene, {'slot': 2, 'x': 0, 'y': 0}, [[0, 32, 128, 8, 'ground']], lake=True, double=True)
+        self.assertIsNotNone(door); self.assertGreaterEqual(door['door']['x'], 0)
+        self.assertIsNone(PC.measure_door(paint(), {'slot': 2, 'x': 0, 'y': 0}, [], lake=True, double=True), 'no opening painted')
+
+
+class VisibleBlockTests(unittest.TestCase):
+    def level(self):
+        # 128 x 10 cells: a floor of solid tile 60 and two decorative (non-solid) tiles, 32 and 33.
+        grid = np.zeros((10, 128), int); grid[9, :] = 60; grid[4, 20] = 32; grid[5, 40] = 33
+        return {'w': 128, 'h': 10, 'strips': [grid.ravel().tolist()]}, {'solid': [int(i >= 60) for i in range(64)]}
+
+    def test_a_decorative_cell_painted_as_a_cyan_block_becomes_solid_but_a_dull_one_does_not(self):
+        level, tiles = self.level()
+        wide = np.zeros((640, 8192, 4), np.uint8); wide[:, :] = (*SLATE, 255)    # a 4x scene of the whole strip
+        wide[576:640] = (*CYAN, 255)                                             # the floor
+        wide[256:320, 20 * 64:21 * 64, :3] = CYAN                                # decorative cell painted as a cyan block
+        wide[320:384, 40 * 64:41 * 64, :3] = (50, 85, 95)                        # decorative cell painted as dull rubble
+        with_visible = PC.derive_lake_collision(wide, level, tiles, 0, 'BASE', PC.base_material, .7, 3, visible=.35)
+        without = PC.derive_lake_collision(wide, level, tiles, 0, 'BASE', PC.base_material, .7, 3)
+        tops = lambda c: sorted((round(x), round(y)) for x, y, w, h, k in c['solids'] if y < 140)
+        self.assertEqual(tops(with_visible), [(320, 64)], 'only the visibly cyan decorative cell is solid')
+        self.assertEqual(tops(without), [], 'the tile map alone does not make it solid')
+
+
+class MassTests(unittest.TestCase):
+    def test_stacked_blocks_stay_solid_even_when_a_dark_bevel_hides_the_underside(self):
+        # Three cells stacked in column 10 (rows 7-9) with a 3 px dark seam painted between the blocks.
+        grid = np.zeros((10, 128), int); grid[7:, 10] = 60; grid[9, :] = 60
+        level = {'w': 128, 'h': 10, 'strips': [grid.ravel().tolist()]}; tiles = {'solid': [int(i >= 60) for i in range(64)]}
+        scene = np.zeros((640, 8192, 4), np.uint8); scene[:, :] = (*SLATE, 255)
+        scene[7 * 64:10 * 64, 10 * 64:11 * 64, :3] = CYAN
+        scene[8 * 64 - 6:8 * 64 + 6, 10 * 64:11 * 64, :3] = (10, 40, 50)      # dark seam between the first two blocks
+        scene[9 * 64:, :, :3] = CYAN
+        plain = PC.derive_lake_collision(scene, level, tiles, 0, 'BASE', PC.base_material, .7, 3)
+        filled = PC.derive_lake_collision(scene, level, tiles, 0, 'BASE', PC.base_material, .7, 3, fill_mass=True)
+        centre = lambda c, x, y: any(r[0] <= x < r[0] + r[2] and r[1] <= y < r[1] + r[3] for r in c['solids'])
+        self.assertFalse(centre(plain, 10 * 16 + 8, 8 * 16 + 8), 'without the fill, the seam ends the rectangle early')
+        self.assertTrue(centre(filled, 10 * 16 + 8, 8 * 16 + 8), 'the block under the seam is solid')
+        self.assertFalse(centre(filled, 11 * 16 + 8, 8 * 16 + 8), 'open air beside the pillar stays open')
+
+
+class GuideTests(unittest.TestCase):
+    def test_pits_in_the_floor_row_are_pure_black_in_the_guide(self):
+        if not (ROOT / 'web/assets/levels/BASE.json').exists():
+            self.skipTest('assets not exported')
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as directory, patch.dict(RS.AREA_ART, {'BASE': Path(directory)}):
+            RS.write_guides('BASE')
+            level = json.loads((ROOT / 'web/assets/levels/BASE.json').read_text())
+            tiles = json.loads((ROOT / 'web/assets/tiles/BASE.json').read_text())
+            for index, strip in enumerate(level['strips']):
+                guide = np.array(Image.open(Path(directory) / f'BASE_{index}_original.png').convert('RGB'))
+                for column in range(level['w']):
+                    cell = guide[144:160, column * 16:column * 16 + 16]
+                    solid = tiles['solid'][strip[9 * level['w'] + column]]
+                    if solid: self.assertFalse((cell == 0).all(), f'strip {index} column {column}: floor drawn black')
+                    else: self.assertTrue((cell == 0).all(), f'strip {index} column {column}: pit is not black')
+
+
+@unittest.skipUnless((ROOT / 'web/assets/remastered/manifest.json').exists()
+                     and (ROOT / 'local-art/remastered/base_scene/BASE_0_painted_panels.png').exists(), 'BASE masters not installed')
+class ExportedBaseTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        manifest = json.loads((ROOT / 'web/assets/remastered/manifest.json').read_text())
+        cls.scenes = {s['strip']: s for s in manifest['scenes'] if s['area'] == 'BASE'}
+
+    def test_all_three_strips_and_all_eight_doors_are_measured(self):
+        self.assertEqual(sorted(self.scenes), [0, 1, 2])
+        counts = [len(self.scenes[i]['collision']['doors']) for i in range(3)]
+        self.assertEqual(counts, [3, 3, 2])
+
+    def test_every_block_under_another_block_is_solid(self):
+        level = json.loads((ROOT / 'web/assets/levels/BASE.json').read_text())
+        tiles = json.loads((ROOT / 'web/assets/tiles/BASE.json').read_text())
+        for index, scene in self.scenes.items():
+            solid = np.array(tiles['solid'], bool)[np.array(level['strips'][index]).reshape(10, 128)]
+            rects = scene['collision']['solids']
+            for row in range(1, 10):
+                for column in range(128):
+                    if solid[row, column] and solid[row - 1, column]:
+                        x, y = column * 16 + 8, row * 16 + 8
+                        self.assertTrue(any(r[0] <= x < r[0] + r[2] and r[1] <= y < r[1] + r[3] for r in rects),
+                                        f'strip {index}: solid block at row {row} column {column} has no collision')
+
+    def test_floor_row_is_solid_exactly_where_the_map_says_and_pits_stay_open(self):
+        level = json.loads((ROOT / 'web/assets/levels/BASE.json').read_text())
+        tiles = json.loads((ROOT / 'web/assets/tiles/BASE.json').read_text())
+        for index, scene in self.scenes.items():
+            grid = np.array(level['strips'][index]).reshape(10, 128)
+            solid = np.array(tiles['solid'], bool)[grid][9]
+            rects = scene['collision']['solids']
+            covered = np.array([any(r[0] <= column * 16 + 8 < r[0] + r[2] and r[1] <= 152 < r[1] + r[3] for r in rects)
+                                for column in range(128)])      # solid at the middle of the floor row
+            mismatch = np.flatnonzero(covered != solid)
+            self.assertEqual(mismatch.tolist(), [], f'strip {index}: floor/pit columns differ from the tile map')
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -2,6 +2,7 @@
 
 <p align="center">
   <img width="400" src="phone.jpeg" />
+  <img width="400" src="slop-remaster.png" />
 </p>
 
 A native browser port of **The Adventures of Captain Comic**, Episode I:

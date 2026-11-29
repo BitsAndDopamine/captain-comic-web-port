@@ -93,6 +93,8 @@ These are **not generic AABB overlaps**:
   deleted. The original body remains behind the first three effect frames.
 - `ENEMY_EFFECTS.png` is exported from pointer table `DS:a364`, including the
   unused intervening entry, so drawing can index it by runtime state minus two.
+  Its final five frames are the original red contact-hit bank; the Remastered
+  artwork keeps that bank red while preserving the separate ordinary-hit frames.
 
 ## Verification and limits
 

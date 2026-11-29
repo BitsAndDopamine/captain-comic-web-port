@@ -104,10 +104,15 @@ def item_frames():
     for index, crop in _cells():
         if index == 1: crop = trim(clear_enclosed_white(crop, lambda p, s: True))
         elif index == 3: crop = trim(clear_enclosed_white(crop, lambda p, s: p[:, 0].mean() < s[0] * .34))
-        factor = min(54 / crop.shape[1], 56 / crop.shape[0])
-        w, h = max(1, round(crop.shape[1] * factor)), max(1, round(crop.shape[0] * factor))
         frame = np.zeros((64, 64, 4), np.uint8)
-        frame[(64 - h) // 2:(64 - h) // 2 + h, (64 - w) // 2:(64 - w) // 2 + w] = resize_rgba(crop, w, h)
+        if index == 8:  # Cola: match the original 10x16 opaque pickup bounds and foot baseline.
+            h = 64
+            w = max(1, round(crop.shape[1] * h / crop.shape[0]))
+            frame[:h, (64 - w) // 2:(64 - w) // 2 + w] = resize_rgba(crop, w, h)
+        else:
+            factor = min(54 / crop.shape[1], 56 / crop.shape[0])
+            w, h = max(1, round(crop.shape[1] * factor)), max(1, round(crop.shape[0] * factor))
+            frame[(64 - h) // 2:(64 - h) // 2 + h, (64 - w) // 2:(64 - w) // 2 + w] = resize_rgba(crop, w, h)
         frames[index] = frame
     return frames
 

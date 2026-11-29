@@ -112,7 +112,10 @@
   effects and Forest terrain with local masters in `local-art/remastered/forest_cover/`.
   PLAYER is now a compact, non-muscular 1980s spacesuit (blue, red, yellow, magenta
   round visor) built from the original sprite, see docs/art_prompts_forest_cover.md §7;
-  the muscular cover-style hero is superseded. All ten collectibles, the shield and
+  the muscular cover-style hero is superseded. Current player actions are the v2
+  original-proportion atlas: ≤18 logical px opaque width, full-height poses, compact
+  yellow mittens and relaxed small arm gestures (`docs/art_prompts_forest_cover.md` §7c).
+  All ten collectibles, the shield and
   the fireball are one shared illustrated set (tools/forest_items.py,
   docs/art_prompts_forest_cover.md §8): the HUD shield/fireball icons, capacity
   counter and projectile reuse the pickup/projectile art and must stay identical to
@@ -150,6 +153,11 @@
   Earlier forest_scene_registration.py deformation routines are INACTIVE history.
   painted_collision.py measures separate version1 collision metadata from the
   intact pictures: ground islands, visible ledges, bare wood, rocks and door frames.
+  Forest grass collision is clipped at original bottom-row open cells so painted
+  ground cannot close mapped fall-through pits (notably FOREST0 x=848..1024); keep
+  the source artwork untouched and cover the exported collision with regression tests.
+  Forest boulders use 2px-high measured contour slices rather than bounding boxes;
+  flowers and grass remain decorative/non-solid. Never repaint art for collision fixes.
   painted_terrain.js is used by Player only with World.paintedTerrain; Original
   continues through the original movement code/oracles. Keep DOS clocks/speed/jump
   constants; precise surface resolution may differ only in painted Remastered.
@@ -334,6 +342,11 @@
   the death checkpoint. Darkness hides terrain/shutters only, never collision or
   sprites. See `docs/item_abilities.md`; oracle fixtures cover 2,016 targets and
   all area/Lantern combinations. Caps Lock is edge-triggered; Space fires.
+- Debug tools: `web/src/debug_tools.js` provides the footer practice panel. It traps
+  focus and freezes simulation; item grants and fireball capacity/energy controls
+  award no points/lives or pickup flags,
+  all debug actions mark practice, and door buttons use real arrival records. Keep
+  Original rules unchanged; `tests/test_debug_tools.mjs` covers grants and all36doors.
 - Startup: `startup.json` and `web/src/startup.js`: original notice, SYS000 title,
   SYS001 story, SYS004 legend, SYS003 planet/HUD, then 12-frame teleport arrival.
   SYS002 is the ending. Enter/Continue advances the key-wait pages; other stages

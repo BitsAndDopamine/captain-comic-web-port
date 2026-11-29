@@ -177,7 +177,9 @@ def dashboard():
     stripes(d, 230, 45.1, 298, 1.0, .3)
     for top in (54, 82):
         sunk(d, (227, top - 3, 301, top + 19), BEZEL, 1)
-        well(d, (230, top, 246, top + 16)); well(d, (248, top, 297, top + 16))
+        # Exactly six 8px meter cells fit the 48px right-hand well; avoid a
+        # leftover 1px glass stripe beside the final filled cell.
+        well(d, (230, top, 246, top + 16)); well(d, (248, top, 296, top + 16))
     slits(d, 232, 74.2, 296, 2, 1.0, 2.0)
     fill(d, (230, 102, 298, 105.5), (150, 151, 152))
     for k in range(34):

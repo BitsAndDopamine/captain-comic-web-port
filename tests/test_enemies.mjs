@@ -64,6 +64,16 @@ test('contact uses asymmetric sprite-coordinate windows, not the provisional pla
   assert.equal(fireballEnemyContact({ x: 112, y: 88 }, e), false);
 });
 
+test('player contact draws the original red enemy-effect bank starting at frame six', () => {
+  const { system } = setup('FOREST', 0), enemy = system.enemies[0], calls = [];
+  enemy.sprite = { img: 'enemy' }; enemy.effects = { img: 'effects' };
+  Object.assign(enemy, { xUnits: 12, yUnits: 8, state: 8, counter: 0 });
+  enemy.draw({ drawImage: (...args) => calls.push(args) }, { x: 7, y: 7 }, 0, 0);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1][0], 'effects');
+  assert.equal(calls[1][1], 6 * 16, 'contact state 8 selects effect frame 6');
+});
+
 test('spawn delay underflows on tick 21, only one regular slot activates per tick', () => {
   const { system } = setup('FOREST', 2);
   const flat = { tile: (_x, y) => y >= 8 };

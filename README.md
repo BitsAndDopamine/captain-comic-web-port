@@ -1,8 +1,9 @@
 # Captain Comic - Web Port
 
 <p align="center">
-  <img width="400" src="phone.jpeg" />
-  <img width="400" src="slop-remaster.png" />
+  <img height="400" src="slop-remaster.png" />
+  <img height="400" src="phone.jpeg" />
+
 </p>
 
 A native browser port of **The Adventures of Captain Comic**, Episode I:
@@ -32,7 +33,8 @@ your own copy to generate the assets and play locally.
 The port is playable but still under development. A complete DOS-versus-web
 playthrough and remaining same-tick edge cases still need verification. Continue
 resumes a paused run; **there is no gameplay save/load across page reloads**.
-Physical-device and native-fullscreen testing remain useful.
+Physical-device and native-fullscreen testing remain useful. See [the project TODO list](docs/todo.md)
+for tracked feature requests and remaining verification.
 
 ## Run locally
 
@@ -138,7 +140,8 @@ navigation and URL state grants use a separate practice board.
 For testing, try
 <http://localhost:8791/?items=all&colas=5&shield=6&skipIntro=1>.
 `all` grants the five tools, not treasures. Debug keys: `1`/`2`/`3` select a strip,
-`[`/`]` change area, and Backquote toggles the developer overlay. See
+`[`/`]` change area, and Backquote toggles the developer overlay. The **Debug tools**
+footer button opens practice-only inventory, fireball capacity/energy and jump-to-door controls. See
 [URL testing options](docs/testing_urls.md).
 
 ## Repository layout and asset policy

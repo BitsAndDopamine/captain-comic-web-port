@@ -26,6 +26,17 @@ hints for distinguishing foreground obstacles from backdrop architecture, not
 shapes the picture must be stretched into. A painted grassy floor is usable;
 an old map floor that is not visible is not invented in the variant. Narrow
 texture speckles are not gaps, while the actual painted island gaps stay open.
+Ground height is measured separately on each original supported island and follows
+the dense lawn rather than isolated high grass tips, preventing a visible gap below
+the player's feet.
+
+Forest boulders use 2px-high stepped collision slices fitted to the desaturated
+stone pixels (including a small allowance for the dark edge), not a single
+axis-aligned bounding box. This avoids invisible corner collisions on rounded
+rocks; flowers and grass tufts remain decorative and non-solid. This adjustment
+changes collision metadata only, never the painting.
+
+**Original fall-through shafts are the exception:** a grass-colored picture must not silently close a bottomless gap present in the original map. For Forest, measured ground collision is clipped to the original bottom-row solid cells; standalone ledges, wood and rocks remain independently collidable. This preserves gameplay pits without changing the approved scene pixels. Forest strip 0's original 11-cell shaft under the ruined wall (x=848..1024) was previously hidden by a full-width painted-ground rectangle; it is now open in Remastered collision. Keep regression coverage for the original map gap and exported collision.
 
 The three doorway interiors are **measured from the painting** by
 `painted_collision.measure_door` (the dark opening on each original 32x32 door record;

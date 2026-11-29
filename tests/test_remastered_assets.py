@@ -11,7 +11,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from export_remastered_assets import material_frame, fit_painting, terrain_frame, SCALE, AREAS
-from remastered_interface import console_hud, interface_sheet, legend_screen, score_screen
+from remastered_interface import GLASS, console_hud, interface_sheet, legend_screen, score_screen
 from remastered_comic import comic_frame, cassette_frame
 
 
@@ -223,6 +223,15 @@ class RemasteredAssetsTests(unittest.TestCase):
             console_hud(); legend_screen(self.sprites, sheets); score_screen()
             for name in ('SCORE_DIGITS', 'ENERGY_CELLS', 'LIFE_ICONS', 'FIREBALL_CAPACITY', 'PAUSE', 'GAME_OVER'):
                 interface_sheet(name, self.sprites[name])
+
+    def test_energy_meter_wells_end_at_the_last_cell_without_a_black_edge_sliver(self):
+        hud = console_hud()
+        for top in (54, 82):
+            y = (top + 8) * SCALE + 2
+            last_cell = hud[y, 295 * SCALE + 2, :3]
+            right_edge = hud[y, 296 * SCALE + 2, :3]
+            self.assertGreater(int(last_cell[0]), 200, 'the final meter cell remains fully visible')
+            self.assertFalse(np.array_equal(right_edge, GLASS), 'no stray black glass column after the last cell')
 
     def test_inventory_reuses_world_item_masters_when_dimensions_match(self):
         hud = json.loads((ROOT / 'web/assets/hud.json').read_text())

@@ -172,6 +172,15 @@ class ExportedSceneTests(unittest.TestCase):
             self.assertGreater(int(pixels[150 * 4, x * 4, 2]), int(pixels[150 * 4, x * 4, 0]), 'actual painted navy gap is preserved')
             self.assertFalse(any(a <= x < a + w and b <= 150 < b + h for a, b, w, h, kind in scene['collision']['solids'] if kind == 'ground'))
 
+    def test_first_forest_floor_uses_the_dense_lawn_not_sparse_high_blades(self):
+        scenes = json.loads((ROOT / 'web/assets/remastered/manifest.json').read_text())['scenes']
+        scene = next((s for s in scenes if s['area'] == 'FOREST' and s['strip'] == 0), None)
+        if not scene: self.skipTest('First Forest painting not installed')
+        ground = next((r for r in scene['collision']['solids'] if r[4] == 'ground' and r[0] <= 400 < r[0] + r[2]), None)
+        self.assertIsNotNone(ground)
+        self.assertGreaterEqual(ground[1], 143, 'collision should ignore the isolated tall grass tips')
+        self.assertLessEqual(ground[1], 145, 'collision remains at the visible lawn surface')
+
 
 if __name__ == '__main__':
     unittest.main()

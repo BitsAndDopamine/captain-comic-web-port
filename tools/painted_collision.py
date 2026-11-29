@@ -60,7 +60,7 @@ def measure_wood(scene, grid):
     return result
 
 
-def measure_ground(scene):
+def measure_ground(scene, supported_runs=None):
     rgb = scene[:, :, :3].astype(float); r, g, b = rgb.transpose(2, 0, 1)
     green = (g > r * 1.08) & (g > b * 1.3) & (g > 40)
     soil = (r > g * 1.08) & (g > b * 1.12) & (r > 35)
@@ -73,14 +73,87 @@ def measure_ground(scene):
     result = []
     for a, b in runs(present):
         if b - a < 8 * SCALE: continue
-        # One level grass surface per complete painted earth island. Fine
-        # blades are decoration; no collision-grid mask is applied to the art.
-        coverage = green[128 * SCALE:153 * SCALE, a:b].mean(axis=1)
-        smooth = np.convolve(coverage, np.ones(5) / 5, mode='same')
-        ys = np.flatnonzero(smooth > .36)
-        top = 128 + ys[0] / SCALE if len(ys) else 144
-        result.append([a / SCALE, float(top), (b - a) / SCALE, 160 - float(top), 'ground'])
+        spans = [(a, b)] if supported_runs is None else [
+            (max(a, left), min(b, right)) for left, right in supported_runs if min(b, right) > max(a, left)]
+        for left, right in spans:
+            if right - left < 8 * SCALE: continue
+            # Measure the dense lawn within each supported island, not the
+            # first tall blade anywhere along it. Sparse tufts are decoration
+            # and must not leave the player hovering.
+            coverage = green[128 * SCALE:153 * SCALE, left:right].mean(axis=1)
+            smooth = np.convolve(coverage, np.ones(5) / 5, mode='same')
+            threshold = max(.36, float(smooth.max()) * .93)
+            ys = np.flatnonzero(smooth >= threshold)
+            top = 128 + ys[0] / SCALE if len(ys) else 144
+            result.append([left / SCALE, float(top), (right - left) / SCALE, 160 - float(top), 'ground'])
     return result
+
+
+def measure_rocks(scene, grid):
+    """Approximate each visible forest boulder with short horizontal contour slices.
+
+    A single bounding rectangle catches the empty corners around a rounded stone. The retained 2px-high
+    slices follow the low-chroma rock pixels, with a 1px allowance for the dark ink edge. Texture gaps are
+    bridged only when one slice is missing; flowers, grass and nearby backdrops are excluded by material.
+    """
+    rgb = scene[:, :, :3].astype(float)
+    spread = rgb.max(axis=2) - rgb.min(axis=2)
+    mean = rgb.mean(axis=2)
+    material = (spread < 55) & (mean > 55)
+    result = []
+    for row in range(grid.shape[0]):
+        for a, b in runs(np.isin(grid[row], (82, 83))):
+            x0, x1 = max(0, a * 16 - 8), min(2048, b * 16 + 8)
+            y0, y1 = max(0, row * 16 - 12), min(160, (row + 1) * 16)
+            mask = material[y0 * SCALE:y1 * SCALE, x0 * SCALE:x1 * SCALE]
+            h, w = y1 - y0, x1 - x0
+            coverage = mask.reshape(h, SCALE, w, SCALE).mean(axis=(1, 3))
+            spans = []
+            for y in range(0, h, 2):
+                band = coverage[y:min(y + 2, h)]
+                columns = np.flatnonzero((band >= .10).any(axis=0))
+                spans.append((int(columns.min()), int(columns.max()) + 1)
+                             if len(columns) >= 10 else None)
+
+            # Rock texture can leave one 2px band empty. Bridge at most one such band, never a real gap.
+            valid = [i for i, span in enumerate(spans) if span is not None]
+            for first, last in zip(valid, valid[1:]):
+                if last - first == 2:
+                    left0, right0 = spans[first]; left1, right1 = spans[last]
+                    spans[first + 1] = (round((left0 + left1) / 2), round((right0 + right1) / 2))
+
+            for n, span in enumerate(spans):
+                if span is None: continue
+                left, right = span
+                top = y0 + n * 2
+                bottom = min(y1, top + 2)
+                left = max(x0, x0 + left - 1.)
+                right = min(x1, x0 + right + 1.)
+                if right > left and bottom > top:
+                    result.append([float(left), float(top), float(right - left), float(bottom - top), 'rock'])
+    return result
+
+
+def clip_ground_to_original_floor(rects, grid, solid_tiles):
+    """Keep measured grass collision only over cells that have original bottom-row support.
+
+    A painted grass strip can visually bridge an original fall-through shaft (Forest 0 has an 11-cell
+    shaft under the ruined wall). Preserve that gameplay pit in the Remastered collision without editing
+    the painting. Foreground ledges, wood, rocks and door steps are separate shapes and are not clipped.
+    """
+    floor = np.asarray(solid_tiles, bool)[grid[-1]]
+    supported = runs(floor)
+    clipped = []
+    for x, y, w, h, kind in rects:
+        if kind != 'ground':
+            clipped.append([x, y, w, h, kind])
+            continue
+        right = x + w
+        for start, end in supported:
+            left, stop = max(x, start * 16), min(right, end * 16)
+            if stop > left:
+                clipped.append([float(left), y, float(stop - left), h, kind])
+    return clipped
 
 
 def original_doors(strip_index, area_name='FOREST'):
@@ -201,7 +274,9 @@ def derive_collision(scene, level, tiles, strip_index, area='FOREST'):
     if area == 'CAVE': return derive_lake_collision(scene, level, tiles, strip_index, 'CAVE', cave_material, .7, 3, fill_mass=True)
     if area == 'BASE': return derive_lake_collision(scene, level, tiles, strip_index, 'BASE', base_material, .7, 3, visible=.35, fill_mass=True)
     grid = np.array(level['strips'][strip_index]).reshape(level['h'], level['w'])
-    rects = measure_ground(scene) + measure_wood(scene, grid)
+    floor = np.asarray(tiles['solid'], bool)[grid[-1]]
+    supported_runs = [(a * 16 * SCALE, b * 16 * SCALE) for a, b in runs(floor)]
+    rects = clip_ground_to_original_floor(measure_ground(scene, supported_runs), grid, tiles['solid']) + measure_wood(scene, grid)
     for row in range(10):
         exposed = (grid[row] == 81) & (~np.array(tiles['solid'], bool)[grid[row - 1]] if row else True)
         for a, b in runs(exposed):
@@ -209,17 +284,8 @@ def derive_collision(scene, level, tiles, strip_index, area='FOREST'):
             if bounds:
                 left, top, right, bottom = bounds
                 rects.append([left, top, right - left, bottom - top, 'ledge'])
-    # Rounded rocks are measured separately from backdrop stone walls.
-    for row in range(10):
-        for a, b in runs(np.isin(grid[row], (82, 83))):
-            x0, x1 = max(0, a * 16 - 8), min(2048, b * 16 + 8)
-            y0, y1 = max(0, row * 16 - 12), min(160, (row + 1) * 16)
-            rgb = scene[y0 * SCALE:y1 * SCALE, x0 * SCALE:x1 * SCALE, :3].astype(float)
-            rock = (rgb.max(axis=2) - rgb.min(axis=2) < 55) & (rgb.mean(axis=2) > 55)
-            yy, xx = np.where(rock)
-            if len(xx):
-                left, top = x0 + xx.min() / SCALE, y0 + yy.min() / SCALE
-                rects.append([float(left), float(top), float((xx.max() - xx.min() + 1) / SCALE), float(y1 - top), 'rock'])
+    # Rounded boulders are measured separately from backdrop stone walls; contour slices avoid invisible box corners.
+    rects.extend(measure_rocks(scene, grid))
     doors = []
     for record in original_doors(strip_index):
         door = measure_door(scene, record, rects)

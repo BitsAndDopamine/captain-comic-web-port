@@ -62,6 +62,37 @@ class ForestArtPackTests(unittest.TestCase):
             self.assertGreater(len(np.unique(right[right[:, :, 3] > 128, :3], axis=0)), 200)
             self.assertTrue(right[-1, :, 3].any(), 'shared grounded foot baseline')
 
+    def test_player_action_silhouettes_stay_close_to_the_original_16px_envelope(self):
+        if 'player' not in self.pack.get('illustration', {}).get('groups', []):
+            self.skipTest('Local illustrated master is not installed')
+        entry = self.entries['sprite:PLAYER']
+        with Image.open(ROOT / 'web' / entry['sheet']) as image:
+            atlas = np.array(image.convert('RGBA'))
+        widths, heights, centres = [], [], []
+        for n in range(5):
+            frame = atlas[:, n * 96:(n + 1) * 96]
+            ys, xs = np.where(frame[:, :, 3] > 128)
+            widths.append(xs.max() - xs.min() + 1)
+            heights.append(ys.max() - ys.min() + 1)
+            centres.append((xs.min() + xs.max()) / 2)
+        self.assertLessEqual(max(widths), 72, 'poses stay at or below 18 logical px, closer to the original 10–14 px silhouettes')
+        self.assertGreaterEqual(min(heights), 112, 'do not shrink the original near-full 32 px standing height')
+        self.assertLess(max(centres) - min(centres), 4, 'poses share one centered body axis')
+
+    def test_enemy_contact_effect_bank_is_red_like_the_original(self):
+        if 'player' not in self.pack.get('illustration', {}).get('groups', []):
+            self.skipTest('Local illustrated effects are not installed')
+        with Image.open(ROOT / 'web/assets/remastered/sprites/ENEMY_EFFECTS.png') as image:
+            atlas = np.array(image.convert('RGBA'))
+        for n in range(11):
+            frame = atlas[:, n * 64:(n + 1) * 64]
+            red = (frame[:, :, 0] > 160) & (frame[:, :, 1] <= frame[:, :, 0] * .34) \
+                & (frame[:, :, 2] <= frame[:, :, 0] * .34) & (frame[:, :, 3] > 128)
+            if n >= 6:
+                self.assertGreater(int(red.sum()), 20, f'contact effect frame {n} remains red')
+            else:
+                self.assertEqual(int(red.sum()), 0, f'ordinary hit frame {n} keeps its warm/original palette')
+
     def test_all_collectibles_have_new_shared_world_art(self):
         if 'pickups' not in self.pack.get('illustration', {}).get('groups', []):
             self.skipTest('Local illustrated pickups are not installed')
@@ -74,6 +105,25 @@ class ForestArtPackTests(unittest.TestCase):
             else: np.testing.assert_array_equal(base, alternate)
             self.assertEqual((base[:, :, 3] > 200).tolist(), (alternate[:, :, 3] > 200).tolist(), 'twinkle never changes the silhouette')
             self.assertGreater(len(np.unique(base[base[:, :, 3] > 128, :3], axis=0)), 100)
+
+    def test_cola_pickup_matches_original_size_and_bottom_baseline(self):
+        if 'pickups' not in self.pack.get('illustration', {}).get('groups', []):
+            self.skipTest('Local illustrated pickups are not installed')
+        with Image.open(ROOT / 'web/assets/sprites/ITEMS.png') as image:
+            original = np.array(image.convert('RGBA'))[:, 8 * 16:9 * 16]
+        entry = self.entries['sprite:ITEMS']
+        with Image.open(ROOT / 'web' / entry['sheet']) as image:
+            atlas = np.array(image.convert('RGBA'))
+        original_y, original_x = np.where(original[:, :, 3] > 128)
+        frame = atlas[:, 8 * 64:9 * 64]
+        remastered_y, remastered_x = np.where(frame[:, :, 3] > 128)
+        original_size = (original_x.max() + 1 - original_x.min(), original_y.max() + 1 - original_y.min())
+        remastered_size = ((remastered_x.max() + 1 - remastered_x.min()) / 4,
+                           (remastered_y.max() + 1 - remastered_y.min()) / 4)
+        self.assertAlmostEqual(remastered_size[0], original_size[0], delta=.5)
+        self.assertAlmostEqual(remastered_size[1], original_size[1], delta=.25)
+        self.assertLessEqual(abs(remastered_x.min() + remastered_x.max() + 1 - 64), 1, 'can stays horizontally centred')
+        self.assertEqual(remastered_y.max() + 1, 64, 'can bottom touches the original 16px pickup baseline')
 
     def test_fireball_is_one_design_in_projectile_capacity_counter_and_hud(self):
         if 'pickups' not in self.pack.get('illustration', {}).get('groups', []):
@@ -126,6 +176,12 @@ class ForestArtPackTests(unittest.TestCase):
             with Image.open(ROOT / f'web/assets/remastered/sprites/{name}.png') as image:
                 atlas = np.array(image.convert('RGBA'))
             yy, xx = np.mgrid[:64, :64]
+            color_frame = atlas[:, :64]
+            if name == 'BIRD':
+                original_color = (color_frame[:, :, 2] > color_frame[:, :, 0] * 1.4) & (color_frame[:, :, 2] > color_frame[:, :, 1] * 1.25)
+            else:
+                original_color = (color_frame[:, :, 0] > color_frame[:, :, 1] * 1.7) & (color_frame[:, :, 0] > color_frame[:, :, 2] * 1.7)
+            self.assertTrue(np.any(original_color & (color_frame[:, :, 3] > 128)), f'{name} keeps its Original-mode color')
             for n in range(3):
                 left, right = atlas[:, n * 64:(n + 1) * 64], atlas[:, (n + 3) * 64:(n + 4) * 64]
                 np.testing.assert_array_equal(left, right[:, ::-1])

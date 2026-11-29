@@ -157,6 +157,26 @@ class ExportTests(unittest.TestCase):
         with Image.open(ROOT / 'web' / entry['sheet']) as image:
             self.assertEqual(image.size, (1280, 800))
 
+    def test_startup_overview_keeps_brave_blue_and_shy_red_birds(self):
+        manifest = json.loads(PACK.read_text())
+        entries = {e['key']: e for e in manifest['entries']}
+        with Image.open(ROOT / 'web' / entries['sys:SYS004']['sheet']) as image:
+            overview = np.array(image.convert('RGB'))
+        for name, expected, predicate in (
+            ('BIRD', 'blue', lambda c: (c[..., 2] > c[..., 0] * 1.35) & (c[..., 2] > c[..., 1] * 1.1)),
+            ('BIRD2', 'red', lambda c: (c[..., 0] > c[..., 1] * 1.7) & (c[..., 0] > c[..., 2] * 1.7)),
+        ):
+            sprite_entry = entries[f'sprite:{name}']
+            with Image.open(ROOT / 'web' / sprite_entry['sheet']) as image:
+                frame = np.array(image.convert('RGBA'))[:, 5 * 64:6 * 64]
+            source_mask = (frame[:, :, 3] > 200) & predicate(frame[:, :, :3])
+            icon = next(item for item in R.LEGEND_ICONS if item[0] == name)
+            _, _, x, y = icon
+            displayed = overview[y * 4:(y + 16) * 4, x * 4:(x + 16) * 4]
+            self.assertGreater(int(source_mask.sum()), 20, f'{name} master has the expected {expected} body color')
+            self.assertGreater(float(predicate(displayed[source_mask]).mean()), .8,
+                               f'SYS004 startup overview displays {name} in {expected}')
+
 
 class FontTests(unittest.TestCase):
     """Fonts must be bundled in the project; nothing is linked from another site."""

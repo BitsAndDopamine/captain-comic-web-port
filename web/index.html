@@ -55,7 +55,7 @@
       </div>
     </section>
   </div>
-  <footer><span id="game-hint" aria-live="polite"><span id="game-hint-copy">Loading original assets…</span> <a id="repo-link" href="https://github.com/BitsAndDopamine/captain-comic-web-port" target="_blank" rel="noopener noreferrer" hidden>GitHub repo</a></span><button id="sound-toggle" type="button" aria-pressed="false">Sound: on</button><button id="pause" type="button" hidden>Pause (Esc)</button><button id="high-scores" type="button">High scores</button><button id="quit" type="button" hidden>Quit to title</button><button id="continue" type="button" hidden>Continue</button><button id="fullscreen" type="button" aria-pressed="false">Fullscreen</button><button id="touch-toggle" type="button" aria-controls="touch-controls" aria-pressed="false">Touch: off</button><button id="animation-toggle" type="button" aria-pressed="false" title="Toggle 30 FPS visuals; gameplay speed is unchanged">Animation: Original</button><button id="remastered-toggle" type="button" aria-pressed="false" aria-busy="false" title="Unfinished: switch to 4× painted artwork. Also turns on 30 FPS animation.">Slop remaster</button></footer>
+  <footer><span id="game-hint" aria-live="polite"><span id="game-hint-copy">Loading original assets…</span> <a id="repo-link" href="https://github.com/BitsAndDopamine/captain-comic-web-port" target="_blank" rel="noopener noreferrer" hidden>GitHub repo</a></span><button id="sound-toggle" type="button" aria-pressed="false">Sound: on</button><button id="pause" type="button" hidden>Pause (Esc)</button><button id="high-scores" type="button">High scores</button><button id="quit" type="button" hidden>Quit to title</button><button id="continue" type="button" hidden>Continue</button><button id="debug-tools-button" type="button" aria-controls="debug-tools" hidden>Debug tools</button><button id="fullscreen" type="button" aria-pressed="false">Fullscreen</button><button id="touch-toggle" type="button" aria-controls="touch-controls" aria-pressed="false">Touch: off</button><button id="animation-toggle" type="button" aria-pressed="false" title="Toggle 30 FPS visuals; gameplay speed is unchanged">Animation: Original</button><button id="remastered-toggle" type="button" aria-pressed="false" aria-busy="false" title="Unfinished: switch to 4× painted artwork. Also turns on 30 FPS animation.">Slop remaster</button></footer>
   <section id="touch-controls" aria-label="Touch game controls" hidden>
     <div class="touch-directions">
       <button type="button" data-code="ArrowLeft" aria-label="Move left">←</button>
@@ -70,6 +70,7 @@
   </section>
   <p id="presentation-status" role="status" hidden></p>
   <section id="input-setup" role="dialog" aria-modal="true" aria-labelledby="input-setup-title" tabindex="-1" hidden></section>
+  <section id="debug-tools" aria-labelledby="debug-tools-title" tabindex="-1" hidden></section>
 </main>
 <script type="module" src="src/main.js?v=7-art-first"></script>
 </body>

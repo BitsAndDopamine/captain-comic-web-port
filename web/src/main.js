@@ -6,7 +6,7 @@
 
 import { loadAssets } from './assets.js';
 import { Player, initialCamera } from './player.js?v=7-art-first';
-import { Fireball, Pickup, pickupContact, pickupVisible, fireballOrigin } from './entities.js';
+import { Fireball, Pickup, pickupContact, pickupVisible, pickupVisualY, fireballOrigin } from './entities.js';
 import { DeathSequence } from './death.js';
 import { EnemySystem, playerSpriteUnits, fireballEnemyContact } from './enemies.js';
 import { doorAtPlayer, doorArrival, doorAnimationFrame, drawDoorOpening } from './doors.js?v=7-art-first';
@@ -28,6 +28,7 @@ import { Presentation } from './presentation.js';
 import { AnimationMode, VisualTimeline, toggleRemasterWithSmooth } from './animation.js';
 import { RemasteredMode } from './remastered.js?v=7-art-first';
 import { PaintedTerrain } from './painted_terrain.js?v=7-art-first';
+import { DebugTools } from './debug_tools.js';
 
 const VIEW_W = 320, VIEW_H = 200;
 let PF = { x: 7, y: 7, w: 196, h: 162 };      // playfield window (from hud.json, measured on SYS003)
@@ -564,7 +565,9 @@ export class Game {
         Math.round(PF.x + p.x + (p.w - effect.w) / 2 - camX),
         Math.round(PF.y + p.y + p.h - effect.h - camY), effect.w, effect.h);
     }
-    if (entitiesVisible) for (const pk of this.pickups) pk.draw(ctx, PF, camX, camY, now);
+    if (entitiesVisible) for (const pk of this.pickups) {
+      pk.draw(ctx, PF, camX, camY, now, pickupVisualY(pk, this.world.paintedTerrain));
+    }
     ctx.restore();
     // dynamic HUD on top of the chrome: score digits in the black box
     const sd = this.assets.mechanics.hud.scoreDigits;
@@ -648,6 +651,7 @@ async function main() {
   const touchButton = document.getElementById('touch-toggle');
   const animationButton = document.getElementById('animation-toggle');
   const remasteredButton = document.getElementById('remastered-toggle');
+  const debugButton = document.getElementById('debug-tools-button');
   let storage = null;
   try { storage = window.localStorage; } catch { /* Private/blocked storage: keep scores in memory. */ }
   const animationMode = new AnimationMode(storage);
@@ -708,6 +712,7 @@ async function main() {
     animationMode.toggle(); game.visuals.enabled = animationMode.smooth; game.visuals.reset();
     if (!startup.active && !menu.frozen) canvas.focus();
   });
+  debugButton.addEventListener('click', () => debugTools.open());
   remasteredButton.addEventListener('click', async () => {
     if (await toggleRemasterWithSmooth(remastered, animationMode)) { game.visuals.enabled = true; game.visuals.reset(); }
     if (!startup.active && !menu.frozen && !inputSetup.active) canvas.focus();
@@ -733,10 +738,11 @@ async function main() {
   });
 
   function syncMenu() {
-    game.paused = menu.frozen || inputSetup.active;
-    touchControls.setEnabled(presentation.touchEnabled && !startup.active && !menu.frozen && !inputSetup.active
+    game.paused = menu.frozen || inputSetup.active || debugTools.active;
+    touchControls.setEnabled(presentation.touchEnabled && !startup.active && !menu.frozen && !inputSetup.active && !debugTools.active
       && !game.runEnded && !game.victory?.active && !game.doorTransition && !game.deathTransition);
     const isScores = menu.mode === 'scores' || menu.mode === 'name';
+    debugButton.hidden = startup.active || isScores || game.runEnded;
     scoresPanel.hidden = !isScores;
     const signature = `${menu.mode}:${menu.board}:${menu.finished}:${scores.warning}`;
     if (signature === menuSignature) return;
@@ -770,8 +776,8 @@ async function main() {
     syncMenu();
     const isScores = menu.mode === 'scores' || menu.mode === 'name';
     const text = startup.text;
-    repoLink.hidden = !startup.active || isScores || inputSetup.active || menu.mode === 'paused';
-    textPanel.hidden = isScores || inputSetup.active || !text;
+    repoLink.hidden = !startup.active || isScores || inputSetup.active || debugTools.active || menu.mode === 'paused';
+    textPanel.hidden = isScores || inputSetup.active || debugTools.active || !text;
     if (text && textCopy.textContent !== text) textCopy.textContent = text;
     hint.textContent = isScores ? (menu.mode === 'name' ? 'Enter a name to record your score' : 'Top ten · stored locally in this browser')
       : menu.mode === 'paused' ? 'Paused · Q: quit to title · Any other key / Continue: resume'
@@ -872,6 +878,11 @@ async function main() {
     onClose() { clearInput(); resetClock(); canvas.focus(); },
   });
   window.__inputSetup = inputSetup;
+  const debugTools = new DebugTools(document.getElementById('debug-tools'), assets.world, () => game, {
+    onOpen() { clearInput(); resetClock(); audio.stop(); syncMenu(); },
+    onClose() { clearInput(); resetClock(); syncMenu(); canvas.focus(); },
+  });
+  window.__debugTools = debugTools;
   // Mouse/touch users can reach the same startup menus without a physical K/J key.
   const setupButtons = ['keyboard', 'gamepad'].map(mode => {
     const button = document.createElement('button'); button.type = 'button'; button.id = `${mode}-setup`;
@@ -922,6 +933,7 @@ async function main() {
     gameRenderTime = 0;
   }
   addEventListener('keydown', e => {
+    if (debugTools.active) { debugTools.keydown(e); return; }
     if (inputSetup.active) { inputSetup.keydown(e); return; }
     if (e.ctrlKey || e.metaKey) return; // Remaps must not swallow browser shortcuts.
     if (e.code === 'Escape' && presentation.handleEscape()) {
@@ -990,6 +1002,7 @@ async function main() {
     if (e.code === 'Backquote') game.showDebug = !game.showDebug;
   });
   addEventListener('keyup', e => {
+    if (debugTools.active) { debugTools.keyup(e); return; }
     if (inputSetup.cancelledKeys.delete(e.code)) e.preventDefault();
     else if (!inputSetup.active && menu.mode !== 'name' && menu.mode !== 'scores') preventGameplayKeyDefault(e, keyboard.bindings);
     keys.delete(e.code);
@@ -1006,7 +1019,7 @@ async function main() {
     const wasSetup = inputSetup.active;
     inputSetup.updatePad(sample);
     if (sample.disconnected) { clearInput(); pauseGame(); return; }
-    if (wasSetup || inputSetup.active) return; // Closing setup must not also start the game.
+    if (wasSetup || inputSetup.active || debugTools.active) return; // Closing a modal must not also start gameplay.
     const edge = sample.edges;
     if (menu.mode === 'scores') {
       if (edge.jump || edge.fire) scoreClose.click();
@@ -1043,7 +1056,7 @@ async function main() {
     last = now;
     acc += dt;
     while (acc >= STEP) {
-      if (menu.frozen || inputSetup.active) { /* Discard elapsed time: never catch up after Continue. */ }
+      if (menu.frozen || inputSetup.active || debugTools.active) { /* Discard elapsed time: never catch up after a modal. */ }
       else if (startup.active) {
         startup.step(STEP);
         if (!startup.active) clearInput();

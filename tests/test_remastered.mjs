@@ -71,6 +71,20 @@ test('mode lazily loads complete art, uses true 1280x800 backing, and restores e
   await mode.toggle(); assert.equal(f.stats().loads, count, 'reuse decoded art when toggling');
 });
 
+test('first enable announces a busy state until the complete art pack is ready', async () => {
+  const f = fixture(), changes = [];
+  let releaseManifest;
+  f.loadManifest = () => new Promise(resolve => { releaseManifest = resolve; });
+  const mode = new RemasteredMode(f.canvas, f.assets, { ...f, onChange: current => changes.push(current.loading) });
+  const enabling = mode.toggle();
+  assert.equal(mode.loading, true);
+  assert.deepEqual(changes, [true], 'the button can start its loading animation before fetching finishes');
+  releaseManifest(f.manifest);
+  assert.equal(await enabling, true);
+  assert.equal(mode.loading, false);
+  assert.deepEqual(changes, [true, false]);
+});
+
 test('preference restore is opt-in and blocked storage still allows the mode', async () => {
   const f = fixture(), store = memory(); store.setItem(REMASTERED_STORAGE_KEY, 'on');
   const mode = new RemasteredMode(f.canvas, f.assets, { ...f, storage: store });

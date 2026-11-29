@@ -45,13 +45,44 @@ button:focus-visible, input:focus-visible { outline: 3px solid #ff5; outline-off
 #controller-options input { width: 24px; height: 24px; accent-color: #00a; }
 #controller-options select { width: 100%; min-width: 0; padding: 6px; border: 3px solid; border-color: #555 #fff #fff #555; border-radius: 0; background: #000; color: #fff; font: inherit; }
 #controller-options select:focus-visible { outline: 3px solid #ff5; outline-offset: 2px; }
+#debug-tools {
+  position: fixed; inset: 0; z-index: 1120; box-sizing: border-box; height: var(--view-height, 100dvh);
+  overflow: auto; padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  background: #000; color: #fff; font: 14px/1.35 monospace;
+}
+.debug-tools-panel {
+  box-sizing: border-box; width: min(900px, 100%); margin: auto; padding: 12px;
+  background: #aaa; color: #000; border: 4px solid; border-color: #fff #555 #555 #fff;
+}
+#debug-tools h2 { margin: 0 0 10px; padding: 8px; background: #000; color: #fff; text-align: center; text-transform: uppercase; }
+#debug-tools-help, #debug-tools-status { margin: 8px 0; padding: 8px; background: #000; color: #fff; overflow-wrap: anywhere; }
+#debug-tools-status { min-height: 1.35em; color: #ff5; }
+#debug-tools fieldset, .debug-door-section { min-width: 0; margin: 10px 0; padding: 8px; border: 2px solid #555; }
+#debug-tools legend, #debug-doors-title { padding: 0 6px; font-weight: bold; text-transform: uppercase; }
+.debug-item-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 6px; margin-bottom: 8px; }
+.debug-item-grid label { display: flex; min-height: 40px; align-items: center; gap: 8px; padding: 4px 8px; background: #ccc; color: #000; }
+.debug-item-grid input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #00a; }
+#debug-clear-inventory { min-height: 40px; }
+.debug-resource-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; }
+.debug-resource-grid label { display: flex; min-height: 40px; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px; background: #ccc; color: #000; }
+.debug-resource-grid select { box-sizing: border-box; min-width: 5ch; min-height: 36px; padding: 4px 6px; border: 3px solid; border-color: #555 #fff #fff #555; border-radius: 0; background: #000; color: #fff; font: inherit; }
+.debug-resource-grid button { min-height: 40px; }
+.debug-door-group { margin: 6px 0; border: 2px solid #555; }
+.debug-door-group summary { padding: 8px; background: #555; color: #fff; cursor: pointer; font-weight: bold; }
+.debug-door-group summary:focus-visible { outline: 3px solid #ff5; outline-offset: 2px; }
+.debug-door-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; padding: 8px; }
+.debug-door-buttons button { min-width: 0; min-height: 40px; padding: 6px; overflow-wrap: anywhere; }
+.debug-tools-heading { display: flex; align-items: stretch; gap: 8px; margin-bottom: 10px; }
+#debug-tools h2 { flex: 1; margin: 0; }
+#debug-tools-close { flex: none; min-width: 80px; min-height: 40px; }
 /* Terminal face for the Remastered notice pages: bundled in web/fonts (SIL OFL, licence alongside), never
    linked from another site. Only fetched once a rule below actually uses it. */
 @font-face { font-family: 'VT323'; src: url('fonts/VT323-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
 /* Opt-in cassette-futurist skin. Original mode keeps its exact EGA styling. */
 body.remastered-page { background: #1d1e20; color: #dcdcd4; }
 #game-shell.remastered-mode canvas { image-rendering: auto; }
-#game-shell.remastered-mode footer, #game-shell.remastered-mode .input-setup-panel {
+#game-shell.remastered-mode footer, #game-shell.remastered-mode .input-setup-panel, #game-shell.remastered-mode .debug-tools-panel {
   background: #bcbcb7; color: #1d2022; border-color: #e6e6e0 #66676a #66676a #e6e6e0;
 }
 #game-shell.remastered-mode #game-hint, #game-shell.remastered-mode #startup-text {
@@ -63,6 +94,16 @@ body.remastered-page { background: #1d1e20; color: #dcdcd4; }
 }
 #game-shell.remastered-mode button:is(:active, [aria-pressed='true']) { background: #d9722c; color: #fff3d8; border-color: #6a3a1c #f2b27a #f2b27a #6a3a1c; }
 #game-shell.remastered-mode button:disabled { background: #8a8c90; color: #d4d5d2; }
+#remastered-toggle[aria-busy='true']::after {
+  content: ''; display: inline-block; box-sizing: border-box; width: 10px; height: 10px; margin-left: 7px;
+  vertical-align: -1px; border: 2px solid #00a; border-right-color: transparent;
+  animation: remaster-loading-spin .56s steps(4, end) infinite;
+}
+@keyframes remaster-loading-spin { to { transform: rotate(360deg); } }
+#game-shell.remastered-mode #remastered-toggle[aria-busy='true']::after { border-color: #efb76e; border-right-color: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  #remastered-toggle[aria-busy='true']::after { animation: none; border-right-color: currentColor; }
+}
 #game-shell.remastered-mode #touch-controls .touch-primary { background: #315b60; color: #f3e9cb; }
 #game-shell.remastered-mode #touch-controls .touch-fire { background: #ac5b31; color: #fff0c8; }
 #game-shell.remastered-mode #touch-controls button.is-held { background: #d7944e; color: #152c2d; }
@@ -83,10 +124,29 @@ body.remastered-page { background: #1d1e20; color: #dcdcd4; }
 #game-shell.remastered-mode :is(button, input, select):focus-visible { outline-color: #83d8c5; }
 #game-shell.remastered-mode.touch-mode footer { padding: 10px 6px 6px; }
 #game-shell.remastered-mode.touch-mode footer button { min-height: 44px; }
+#game-shell.touch-mode #debug-tools button { min-height: 44px; }
+#game-shell.touch-mode .debug-item-grid label { min-height: 44px; }
 #game-shell.remastered-mode #input-setup h2,
 #game-shell.remastered-mode #input-setup-help,
 #game-shell.remastered-mode #input-setup-message { background: #0e1c1f; color: #e1e1da; }
 #game-shell.remastered-mode #input-setup-message { color: #efb76e; }
+#game-shell.remastered-mode #debug-tools { background: #1d1e20; color: #e1e1da; }
+#game-shell.remastered-mode #debug-tools h2,
+#game-shell.remastered-mode #debug-tools-help,
+#game-shell.remastered-mode #debug-tools-status { background: #0e1c1f; color: #e1e1da; }
+#game-shell.remastered-mode #debug-tools-status { color: #efb76e; }
+#game-shell.remastered-mode #debug-tools fieldset,
+#game-shell.remastered-mode .debug-door-section,
+#game-shell.remastered-mode .debug-door-group { border-color: #476b60; }
+#game-shell.remastered-mode .debug-door-group summary { background: #0e1c1f; color: #83d8c5; }
+#game-shell.remastered-mode .debug-door-group summary:focus-visible { outline-color: #83d8c5; }
+#game-shell.remastered-mode .debug-item-grid label { background: #1d3334; color: #eee6c5; }
+#game-shell.remastered-mode .debug-item-grid input { accent-color: #e08b3a; }
+#game-shell.remastered-mode .debug-resource-grid label { background: #1d3334; color: #eee6c5; }
+#game-shell.remastered-mode .debug-resource-grid select { border-color: #6a6b6e #efefea #efefea #6a6b6e; background: #0e1c1f; color: #e1e1da; }
+#game-shell.remastered-mode .debug-resource-grid select:focus-visible { outline-color: #83d8c5; }
+#game-shell.touch-mode .debug-resource-grid label,
+#game-shell.touch-mode .debug-resource-grid select { min-height: 44px; }
 #game-shell.remastered-mode.touch-mode #scores-screen { background: #b2b2ad; }
 #game-shell.remastered-mode #score-rows { background: #10262a; border-color: #476b60; }
 #game-shell.remastered-mode #score-rows .score-name { color: #a8d7c5; }

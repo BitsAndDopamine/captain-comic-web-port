@@ -124,6 +124,7 @@ types. This is offline tile preparation, not a painted level background.
 
 - Left-facing hero/bird frames are mirrored from their right-facing masters.
 - The blue bird is a controlled recolor of the red bird, not a separate design.
+  Keep the original bank identity: `BIRD` (Brave Bird) is blue and `BIRD2` (Shy Bird) is red.
 - Bird packing follows the original enemy banks: frames 0–2 face left and 3–5
   face right. Player packing is right-first, so the two layouts are not conflated.
 - World pickups and inventory use the same item masters.
@@ -184,6 +185,43 @@ Create the FINAL production PLAYER ANIMATION SPRITE ATLAS using image1 as the ex
 The exporter (`forest_illustration.py: load_player`) is unchanged; it resamples the atlas
 to 1280x512 and fits all five figures with one uniform scale. Teleport/Wand effects use
 the same silhouette automatically.
+
+### 7c. Original-scale / hand-gesture revision
+
+The original action atlas was too broad after extraction (18–20 logical px versus the
+original's 10–14 px opaque bounds), with oversized gauntlets and clenched-fist gestures.
+The new atlas brings the figure back toward the original 16x32 silhouette: small relaxed
+mittens, restrained arm swings and the simple raised mitten in the jump pose. It keeps the
+suit master, shared baseline, uniform scale, four-pixel maximum visual overscan and exact
+software-mirrored left poses. The original art and logical sprite metadata are unchanged.
+
+- Inputs in order: `hero_master_suit.png` (costume/style), `original_player_white.png`
+  (original scale and gestures), `hero_pose_guide.png` (pose/cell guide only).
+- Output master: `hero_actions_proportions_v2.png` (1983x793), job
+  `image_228b75897001tH2t1CE9SGvZ8e`, SHA-256
+  `ad15feaace3c39c0e782d418948886ab8a51e4ed5d96c4728680f1fcd1892c40`.
+- Model: tool-selected `openai/gpt-image-2.6-flare`.
+- Installed as both `hero_actions.png` and `hero_actions_suit.png`; previous atlas copies
+  are backed up in `local-art/remastered/backups/hero_animation_v1/`.
+- `test_forest_illustration.py` checks every pose remains full-height, centered and no
+  wider than 18 logical pixels; left-facing poses remain exact software mirrors.
+
+Prompt:
+
+```text
+Redraw the Captain Comic PLAYER ACTION ATLAS, keeping the existing 1980s blue/red/yellow spacesuit design but correcting the scale, body proportions and hand gestures to closely match the original sprite.
+
+REFERENCE ORDER:
+1. Exact suit design and comic rendering style. Preserve the round blue helmet, magenta round visor, blue suit, red sleeves/boots, yellow gloves and yellow lightning chest badge. Use this for costume and shading, NOT its current oversized figure proportions.
+2. Original 1988 Captain Comic sprite strip on white. This is the authority for the character's size, proportions, compact silhouette and gestures. The first five little frames are the right-facing idle, walk-cycle and airborne poses; the remaining frames are left-facing mirrors and are only reference. Reinterpret these as smooth comic illustration, do not trace or enlarge the pixels.
+3. Five-pose layout guide only. It identifies the pose sequence and shared baseline; do NOT copy its crude shapes or proportions.
+
+MAKE THE FIGURE MUCH CLOSER TO REFERENCE 2: each complete pose is about 30 logical pixels tall on a 32-pixel game cell, with a compact width of about 14–16 logical pixels (roughly half its height), centered on the same body axis. The helmet is modest, about 9–10 logical pixels wide and 8–9 tall, not a huge oversized head. Narrow padded torso, short simple limbs, small shoulders, small gloves and compact boots. Keep the character short and friendly, about four heads tall, not muscular and not heroic-broad. The previous atlas was too broad: reduce the overall silhouette width and shrink the head, gauntlets and boots relative to its height. Keep one uniform figure scale and identical head/torso proportions in all five cells; do not squash any individual pose.
+
+MOST IMPORTANT: hand gestures are small and readable like the original sprite. Yellow hands are simple compact rounded mittens, about 3x3 logical pixels, with at most a tiny thumb shape; no separated fingers, no huge clenched boxing fists, no raised-knuckle fist silhouette. In idle both arms hang relaxed at the sides with hands down near the hips. In the three modest running poses, arms swing naturally only a little forward and back, with small relaxed mittens at hip/waist height; alternate the arm swing to match the original. In the airborne pose, one small mitten lifts beside the helmet in the original's simple raised-arm gesture, not a giant fist overhead; the other arm stays low. Do not invent punching, waving or superhero victory poses.
+
+Exactly FIVE equal cells in ONE horizontal row, all facing right, same scale and shared foot baseline, in this order: (1) relaxed neutral idle; (2) first modest running contact pose; (3) compact passing pose; (4) opposite contact pose; (5) airborne, one leg raised/extended and one small arm raised. Entire body visible in every cell, no limbs clipped or overlapping adjacent cells. Canvas aspect ratio exactly 5:2, three horizontal? No: exactly five vertical cells side by side, no extra row. Pure white background, no captions, no text, no cell borders, no shadows, no scenery. Clean bold ink and smooth cel shading in the same style as reference 1. Not pixel art, not photorealistic. This is a production game sprite atlas, not a poster.
+```
 
 ## 8. Collectibles, shield and fireball (CURRENT pickup art)
 

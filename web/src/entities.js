@@ -60,11 +60,21 @@ export class Pickup {
     this.taken = false;
     this.bank = 0;
   }
-  draw(ctx, pf, camX, camY, t) {
+  draw(ctx, pf, camX, camY, t, visualY = this.y) {
     if (this.taken || !pickupVisible(this, camX)) return;
     ctx.drawImage(this.sprite.img, (this.frame + this.bank) * 16, 0, 16, 16,
-      Math.round(pf.x + this.x - camX), Math.round(pf.y + this.y - camY), 16, 16);
+      Math.round(pf.x + this.x - camX), Math.round(pf.y + visualY - camY), 16, 16);
   }
+}
+
+// Only the illustrated Cola is visually lowered to a nearby painted surface.
+// Its original coordinates remain authoritative for pickup timing/collision.
+export function pickupVisualY(pickup, terrain) {
+  if (pickup.kind !== 'cola' || !terrain) return pickup.y;
+  const foot = pickup.y + pickup.h;
+  const surface = terrain.support(pickup.x, pickup.w, foot - 2, foot + 8, foot);
+  return surface !== null && surface > foot && surface - foot <= 8
+    ? surface - pickup.h : pickup.y;
 }
 
 export function pickupVisible(pickup, cameraX) {

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { PaintedTerrain, validPaintedCollision } from '../web/src/painted_terrain.js';
 import { Player } from '../web/src/player.js';
+import { Pickup, pickupVisualY } from '../web/src/entities.js';
 import { Game } from '../web/src/main.js';
 import { doorAtPlayer, doorArrival, drawDoorOpening } from '../web/src/doors.js';
 
@@ -19,6 +20,21 @@ test('painted collision validates bounded geometry without modifying the origina
     collision([[0, 150, 20, 20, 'wood']]), { ...data, doors: [{ slot: 0, x: 0, y: 0, w: 999, h: 32 }] }]) {
     assert.equal(validPaintedCollision(bad, 2048, 160), false);
   }
+});
+
+test('Remastered Cola rests on a nearby painted sill without changing pickup coordinates or Original', () => {
+  const terrain = new PaintedTerrain(collision([
+    [0, 144.5, 848, 15.5, 'ground'], [95.75, 130, 34, 9.75, 'stair'],
+  ]));
+  const cola = new Pickup('cola', { img: 'items' }, 8, 96, 112, 'FOREST:0');
+  assert.equal(pickupVisualY(cola, terrain), 114, 'visual bottom aligns to the sill at y=130');
+  assert.equal(cola.y, 112, 'the original pickup record remains unchanged');
+  const calls = [];
+  cola.draw({ drawImage: (...args) => calls.push(args) }, { x: 7, y: 7 }, 0, 0, 0, pickupVisualY(cola, terrain));
+  assert.equal(calls[0][6], 121, 'draw uses the adjusted visual position');
+  assert.equal(pickupVisualY(cola, null), 112, 'Original mode keeps the original placement');
+  assert.equal(pickupVisualY(new Pickup('key', {}, 1, 96, 112, 'FOREST:0'), terrain), 112,
+    'other pickup kinds keep their recorded visual positions');
 });
 
 test('player lands exactly on the unmodified painted fractional-height ledge', () => {

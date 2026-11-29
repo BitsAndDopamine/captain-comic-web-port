@@ -239,7 +239,9 @@ class ForestIllustration:
             blue = frame.copy(); rgb = frame[:, :, :3].astype(float); low = np.minimum(rgb[:, :, 1], rgb[:, :, 2])
             red = (rgb[:, :, 0] > rgb[:, :, 1] * 1.1) & (rgb[:, :, 0] > rgb[:, :, 2] * 1.1) & (np.abs(rgb[:, :, 1] - rgb[:, :, 2]) < (rgb[:, :, 0] - low) * .35) & (frame[:, :, 3] > 0)
             blue[red, 0] = low[red]; blue[red, 1] = low[red] + (rgb[red, 0] - low[red]) * .4; blue[red, 2] = rgb[red, 0]
-            for name, image in [('BIRD', frame), ('BIRD2', blue)]:
+            # Preserve the original sprite identities: BIRD is blue and
+            # BIRD2 is red, even though the shared illustrated master is red.
+            for name, image in [('BIRD', blue), ('BIRD2', frame)]:
                 # Enemy bank 0 faces left; the +3 bank faces right. Player
                 # frames use the opposite order, so do not share that layout.
                 self.register(name, n, image[:, ::-1].copy()); self.register(name, n + 3, image)
@@ -351,7 +353,7 @@ class ForestIllustration:
             frame[:, :, 3] = (frame[:, :, 3] * (.45 + .2 * n) * (((yy + n * 2) % 8) < 5)).astype(np.uint8)
             self.register('WAND_SHIFT', n, frame)
 
-        def burst(width, height, phase, total, blue=False):
+        def burst(width, height, phase, total, palette='orange'):
             image = Image.new('RGBA', (width, height)); draw = ImageDraw.Draw(image)
             cx, cy = width / 2, height / 2
             radius = min(width / 2 - 2, 8 + phase * (width / 2 - 9) / max(1, total - 1))
@@ -361,16 +363,21 @@ class ForestIllustration:
                 r = radius if k % 2 == 0 else radius * .48
                 points.append((cx + np.cos(angle) * r, cy + np.sin(angle) * r * min(1.7, height / width)))
             opacity = round(255 * (1 - .42 * phase / max(1, total - 1)))
-            outer = (41, 135, 212, opacity) if blue else (236, 92, 20, opacity)
-            draw.polygon(points, fill=outer, outline=(83, 30, 24, opacity))
+            if palette == 'red':
+                outer, outline, middle, core = (170, 0, 0, opacity), (92, 0, 0, opacity), (255, 85, 85, opacity), (255, 255, 255, opacity)
+            else:
+                outer, outline, middle, core = (236, 92, 20, opacity), (83, 30, 24, opacity), (255, 199, 65, opacity), (255, 249, 209, opacity)
+            draw.polygon(points, fill=outer, outline=outline)
             r = radius * .58
-            draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(255, 199, 65, opacity))
+            draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=middle)
             r *= .55
-            draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(255, 249, 209, opacity))
+            draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=core)
             return np.array(image)
 
         for n in range(8): self.register('PLAYER_DEATH', n, burst(96, 128, n, 8))
-        for n in range(11): self.register('ENEMY_EFFECTS', n, burst(64, 64, n % 3, 3, n >= 6))
+        for n in range(11):
+            palette = 'red' if n >= 6 else 'orange'
+            self.register('ENEMY_EFFECTS', n, burst(64, 64, n % 3, 3, palette))
         for n in range(2):
             ball = forest_items.fireball_frame(32, n) if forest_items.available() else None
             if ball is not None:

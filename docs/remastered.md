@@ -138,6 +138,9 @@ Inventory icons are crops of the canonical world-item art, scaled only where the
 original inventory has a smaller slot. There is no independently generated
 version of the same key/boot/gem. Global postfilters are disabled so repeated
 components also retain identical pixels on the backing canvas.
+The illustrated Cola keeps the original 10×16 opaque pickup bounds and bottom
+baseline, so its added detail does not make it appear smaller or float above its
+original placement.
 
 Startup/story/ending palette variants are supplied at HD resolution too; their
 existing step timing is unchanged. No original files or original exported PNGs

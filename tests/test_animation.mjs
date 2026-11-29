@@ -195,5 +195,11 @@ test('the footer button is labelled "Slop remaster" in the page and the script',
   assert.match(html, /id="remastered-toggle"[^>]*>Slop remaster<\/button>/);
   const main = readFileSync(new URL('../web/src/main.js', import.meta.url), 'utf8');
   assert.match(main, /'Slop remaster…'/); assert.match(main, /'Slop remaster unavailable'/);
+  assert.match(main, /remasteredButton\.disabled = mode\.loading/);
+  assert.match(main, /setAttribute\('aria-busy', String\(mode\.loading\)\)/);
+  const styles = readFileSync(new URL('../web/presentation.css', import.meta.url), 'utf8');
+  assert.match(styles, /#remastered-toggle\[aria-busy='true'\]::after/);
+  assert.match(styles, /@keyframes remaster-loading-spin/);
+  assert.match(styles, /prefers-reduced-motion:\s*reduce/);
   assert.doesNotMatch(main, /textContent = [^;]*'Remastered/);
 });

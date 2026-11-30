@@ -160,6 +160,7 @@ test('higher render cadence retains artwork frames and HUD states at each origin
 test('the footer keeps only the Slop remaster button; frame-rate mode is removed', () => {
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   assert.match(html, /id="remastered-toggle"[^>]*data-icon="🫟"[^>]*>Slop remaster<\/button>/);
+  assert.match(html, /href="presentation\.css\?v=[^"]+"/, 'style URL is versioned so browsers refresh icon/link layout');
   assert.doesNotMatch(html, /animation-toggle|Animation: (Original|30 FPS)/);
   const hintStart = html.indexOf('id="game-hint"'), hintEnd = html.indexOf('</span>', hintStart);
   const linkStart = html.indexOf('<a id="repo-link"'), linkEnd = html.indexOf('</a>', linkStart);
@@ -178,7 +179,7 @@ test('the footer keeps only the Slop remaster button; frame-rate mode is removed
   const styles = readFileSync(new URL('../web/presentation.css', import.meta.url), 'utf8');
   assert.match(styles, /#repo-link\s*\{[^}]*position:\s*absolute[^}]*z-index:\s*1201/s,
     'repository link is pinned into the footer corner above fullscreen menus');
-  assert.match(styles, /button\[data-icon\]::before/);
+  assert.match(styles, /button\[data-icon\]::before\s*\{\s*content:\s*attr\(data-icon\)/);
   assert.match(styles, /#remastered-toggle\[aria-busy='true'\]::after/);
   assert.match(styles, /@keyframes remaster-loading-spin/);
   assert.match(styles, /prefers-reduced-motion:\s*reduce/);

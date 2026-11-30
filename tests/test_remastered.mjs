@@ -11,10 +11,11 @@ function fixture() {
     tiles: { FOREST: { img: image(256, 96) } }, sys: { SYS003: { img: image(320, 200) } },
     hudImgs: { items: { boots: { img: image(14, 15) } } },
     paletteScreens: { SYS000: Array.from({ length: 5 }, () => image(320, 200)) } };
-  const manifest = { version: 7, scale: 4, scenes: [], entries: [...renderImages(assets)].map(([key, source]) => ({ key,
+  const manifest = { version: 8, scale: 4, scenes: [], entries: [...renderImages(assets)].map(([key, source]) => ({ key,
     sheet: `assets/remastered/${key.replaceAll(':', '_')}.png`, scale: 4, width: source.width, height: source.height })) };
-  const ctx = { transforms: [], calls: [], fills: [], setTransform(...args) { this.transforms.push(args); },
-    drawImage(...args) { this.calls.push(args); }, save() {}, restore() {}, fillRect(...args) { this.fills.push(args); }, strokeRect() {}, fillText() {},
+  const ctx = { transforms: [], calls: [], fills: [], paths: [], setTransform(...args) { this.transforms.push(args); },
+    drawImage(...args) { this.calls.push(args); }, save() {}, restore() {}, beginPath() {}, rect(...args) { this.paths.push(args); }, clip() {},
+    fillRect(...args) { this.fills.push(args); }, strokeRect() {}, fillText() {},
     createRadialGradient() { return { addColorStop() {} }; } };
   const canvas = { width: 320, height: 200, getContext: () => ctx };
   let loads = 0, active = 0, maximum = 0;
@@ -101,7 +102,7 @@ test('preference restore is opt-in and blocked storage still allows the mode', a
 test('missing or malformed art fails atomically, leaving original mode usable', async () => {
   const corruptions = [m => { m.entries.pop(); }, m => { m.entries[1].key = m.entries[0].key; },
     m => { m.entries[0].sheet = 'https://untrusted.invalid/art.png'; }, m => { m.entries[0].width++; }, m => { m.scale = 2; },
-    m => { m.backgrounds = []; }, m => { m.version = 2; }, m => { m.version = 3; }, m => { m.version = 4; }, m => { m.version = 5; }, m => { m.version = 6; },
+     m => { m.backgrounds = []; }, m => { m.version = 2; }, m => { m.version = 3; }, m => { m.version = 4; }, m => { m.version = 5; }, m => { m.version = 6; }, m => { m.version = 7; },
     m => { m.entries[0].overscan = 100; m.entries[0].frameWidth = 16; },
     m => { m.entries[0].sheet = 'assets/remastered/backgrounds/FOREST.png'; },
     m => { m.entries[0].sheet = 'assets/remastered/sys/SYS000.gif'; },
@@ -180,13 +181,16 @@ test('a door without a measured painted opening draws no closed-door overlay (CA
 
 test('scene doors stay separate at exact original positions and use HD door frames', async () => {
   const f = paintedFixture(), mode = new RemasteredMode(f.canvas, f.assets, f);
-  f.manifest.scenes[0].collision.doors = [{ slot: 0, x: 96, y: 96, w: 32, h: 32, sill: 128 }];
+  f.manifest.scenes[0].collision.doors = [{ slot: 0, x: 96, y: 96, w: 32, h: 32, sill: 128,
+    apertureMask: { scale: 4, width: 128, offsetX: 0, offsetY: 0,
+      rows: Array.from({ length: 128 }, (_, y) => [[y < 32 ? 32 : 0, y < 32 ? 96 : 128]]) } }];
   await mode.toggle();
   const world = { area: 'FOREST', stripIndex: 0, w: 128, h: 10, tiles: { img: f.assets.tiles.FOREST.img, cols: 16 },
     stripData: { doors: [{ slot: 0, x: 96, y: 96 }] }, areaData: { transitionTiles: [48, 49, 48, 49] } };
   const pf = { x: 7, y: 7, w: 196, h: 162 };
   drawTilemap(mode.context, world, pf, 24, 0);
   assert.equal(f.ctx.calls.length, 5, 'one scene plus four closed-door cells');
+  assert.equal(f.ctx.paths.length, 128, 'door panels clip to the transparent aperture mask');
   assert.deepEqual(f.ctx.calls.slice(1).map(c => c.slice(5)), [[79, 103, 16, 16], [95, 103, 16, 16], [79, 119, 16, 16], [95, 119, 16, 16]]);
   assert.equal(f.ctx.calls[1][0], mode.replacements.get(world.tiles.img).image);
   drawDoorOpening(mode.context, world.tiles, world.areaData.transitionTiles, world.stripData.doors[0],

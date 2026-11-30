@@ -95,7 +95,7 @@ test('departure and arrival use the recovered tick sequence', () => {
 
 test('opening uses correct area tile halves inside a 32x32 doorway', () => {
   const calls = [];
-  const ctx = { fillRect: (...args) => calls.push(['fill', ...args]),
+  const ctx = { save() {}, restore() {}, beginPath() {}, rect() {}, clip() {}, fillRect: (...args) => calls.push(['fill', ...args]),
     drawImage: (...args) => calls.push(['image', ...args]) };
   drawDoorOpening(ctx, { img: 'sheet', cols: 16 }, [48, 49, 48, 49],
     { x: 1904, y: 96 }, { opening: true, shutters: true }, { x: 7, y: 7 }, 1800, 0);

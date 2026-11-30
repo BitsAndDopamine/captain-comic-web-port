@@ -81,7 +81,7 @@ class RemasteredAssetsTests(unittest.TestCase):
         self.assertFalse(fit_painting(source, painted)[:, :, 3].any())
 
     def test_fallback_scenery_keeps_all_517_registered_opaque_tiles(self):
-        self.assertEqual(self.manifest['version'], 7)
+        self.assertEqual(self.manifest['version'], 8)
         self.assertIsInstance(self.manifest['scenes'], list)
         self.assertNotIn('backgrounds', self.manifest)
         self.assertEqual(set(self.manifest['terrain']), set(AREAS))

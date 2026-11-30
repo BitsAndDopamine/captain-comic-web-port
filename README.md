@@ -26,7 +26,7 @@ your own copy to generate the assets and play locally.
 - Fullscreen/expanded view and large multi-touch controls for mobile play.
 - Startup keyboard remapping and USB/Bluetooth controllers via the Gamepad API.
 - Game-like EGA colors, pixel-art rendering and square, beveled website controls.
-- Original tick-based visuals by default, plus an optional 30 FPS visual mode at unchanged gameplay speed.
+- Smooth presentation follows the browser's available animation-frame rate; gameplay remains on the original tick clock.
 - Optional **Remastered** mode: 1980s comic game art, an original-layout cassette HUD, and a 1280×800 render surface.
 - Reverse-engineering documentation and executable-backed regression tests.
 
@@ -87,14 +87,14 @@ ready-to-play distribution.
 | Q while paused | Quit to the startup notice |
 | F1 / F2 | Sound on / off |
 
-Use the footer buttons for fullscreen, touch controls, pause, sound and high
-scores. Touch mode can be enabled manually or automatically on touch devices.
+Use the footer buttons for fullscreen, touch controls, pause, sound, high scores and
+the optional Remastered art. Touch mode can be enabled manually or automatically on touch devices.
 These browser bindings differ from the original DOS defaults listed below.
 
-**Animation: Original / 30 FPS** switches the whole canvas between original
-tick-based visuals and 30 FPS presentation with smoother sprite motion and
-camera scrolling. Gameplay speed, collision, audio and animation-sequence timing
-do not change. The preference is saved locally. See [Animation modes](docs/animation_modes.md).
+The whole canvas renders on each browser animation frame, with render-only
+interpolation for moving actors and the camera. Gameplay speed, collisions, DOS
+clocks, audio and animation-sequence timing remain unchanged. See
+[Frame presentation](docs/animation_modes.md).
 
 **Remastered** gives the game a 1980s illustrated comic treatment. All three Forest
 strips now use **complete painted scenes** with coherent trees and castles,
@@ -215,7 +215,7 @@ Feature and research guides:
 - [Pause and high scores](docs/pause_and_scores.md) and [victory](docs/victory.md)
 - [Colors and transitions](docs/colors_and_transitions.md) and [action sounds](docs/action_sounds.md)
 - [Fullscreen and mobile controls](docs/fullscreen_and_touch.md)
-- [Original and 30 FPS animation modes](docs/animation_modes.md)
+- [Frame presentation and fixed-tick gameplay](docs/animation_modes.md)
 - [Cassette-futurist remastered mode](docs/remastered.md)
 - [Keyboard definitions and controllers](docs/keyboard_and_controllers.md)
 - [Reverse-engineering notes](docs/reverse_engineering.md)

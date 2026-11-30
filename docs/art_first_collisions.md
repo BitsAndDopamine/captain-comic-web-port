@@ -61,8 +61,9 @@ pack. Image revision hashes still prevent stale deformed images being reused.
 surfaces, including fractional-height landings, side walls, head collisions and
 steps. DOS simulation tick rate, speed, turn-before-walk, momentum, gravity and
 jump/Boots constants are retained; terrain resolution deliberately differs from
-the old coarse 16px map. It does not accelerate the simulation or enable 30 FPS
-interpolation. Enemies/Wand receive a coarse occupancy view of this terrain.
+the old coarse 16px map. Rendering interpolates on every available browser frame
+without accelerating the simulation. Enemies/Wand receive a coarse occupancy view
+of this terrain.
 
 `Game.setPaintedScenes()` activates this only for a painted scene while Remastered
 is enabled. It handles mode changes without leaving the player inside a newly

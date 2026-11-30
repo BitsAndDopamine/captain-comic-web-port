@@ -67,17 +67,14 @@
   black insets, white/dark stepped bevels and monospace text. Avoid rounded modern
   buttons, gradients and non-palette colors. Preserve large touch targets, clear
   pressed/disabled/focus states and responsive non-overlapping layouts.
-- Animation mode: Original tick visuals remain default and un-interpolated. The
-  footer toggle opts into30FPS presentation for the entire canvas, not faster
-  simulation. `animation.js` captures render-only poses for player/enemies/shots
-  and one shared camera; source sprite/effect sequences keep original timing.
-  Do not alter DOS/60Hz clocks or interpolate logical objects. Reset on scene/
-  phase/teleport/spawn boundaries; freeze during pause and keep input polling fast.
-  `captain-comic.animation.v1` persists mode; `__animationMode` exposed. See
-  `docs/animation_modes.md` and `tests/test_animation.mjs`. Keep core Fireball
-  tick/draw behavior original; optional smoothing belongs to `VisualTimeline`.
-- USER: the footer button text is "Slop remaster" (unfinished mode; ids/keys stay `remastered`). Turning it
-  on also sets the 30 FPS animation (`toggleRemasterWithSmooth`); turning it off leaves animation alone.
+ - Frame presentation: draw on every available `requestAnimationFrame`; render-only
+   interpolation is always enabled for player/enemies/shots and one shared camera.
+   Preserve DOS gameplay clocks, logical positions, and source animation/effect
+   sequences. Reset interpolation on scene/phase/teleport/spawn boundaries, freeze
+   during pause, and keep input polling fast. No frame-rate toggle or preference.
+   See `docs/animation_modes.md` and `tests/test_animation.mjs`. Keep core Fireball
+   tick/draw behavior original.
+- USER: the footer button text is "Slop remaster" (unfinished mode; ids/keys stay `remastered`).
 - Remastered toggle: comic game art / cassette interface at4x, real1280x800 backing
   with unchanged320x200 logical coordinates. `remastered.js` intercepts image draws
   at the context boundary; do not swap game assets or resize sprite metadata.
@@ -88,7 +85,7 @@
   active. Fresh source-only checkouts without them generate the original-derived fallback.
   No original files modified; new cassette colors/UI are allowed only in this
   user-requested optional skin. Animation mode is independent. See `docs/remastered.md`.
-  Pack version7 includes user-approved whole-scene Forest strips0..2;517 tile
+  Pack version8 includes user-approved whole-scene Forest strips0..2;517 tile
   sprites remain fallback elsewhere. Original mode always uses the original
   tile renderer and untouched DOS collisions. Never edit original maps/files.
   LATEST user direction: preserve pictures, adapt collisions in Remastered when

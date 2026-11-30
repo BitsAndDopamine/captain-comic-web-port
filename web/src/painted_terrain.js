@@ -2,6 +2,16 @@
 const EPS = 0.01;
 // Painted trunks can top the original map by a few pixels; let a full jump rise past the strip top.
 const HEADROOM = -48;
+function validApertureMask(mask, width, height) {
+  if (mask === undefined) return true;
+  return mask && mask.scale === 4 && Number.isInteger(mask.width) && mask.width > 0
+    && mask.width <= Math.ceil(width * mask.scale) + 1 && Number.isFinite(mask.offsetX) && Math.abs(mask.offsetX) <= 1
+    && Number.isFinite(mask.offsetY) && Math.abs(mask.offsetY) <= 1 && Array.isArray(mask.rows)
+    && mask.rows.length > 0 && mask.rows.length <= Math.ceil(height * mask.scale) + 1
+    && mask.rows.every(row => Array.isArray(row) && row.length <= 32 && row.every(run => Array.isArray(run)
+      && run.length === 2 && run.every(Number.isInteger) && run[0] >= 0 && run[0] < run[1] && run[1] <= mask.width)
+      && row.every((run, i) => i === 0 || run[0] >= row[i - 1][1]));
+}
 export function validPaintedCollision(data, width, height) {
   return data?.version === 1 && Array.isArray(data.solids) && data.solids.length <= 4096
     && data.solids.every(r => Array.isArray(r) && r.length === 5 && r.slice(0, 4).every(Number.isFinite)
@@ -10,7 +20,8 @@ export function validPaintedCollision(data, width, height) {
     && Array.isArray(data.doors) && data.doors.length <= 8
     && data.doors.every(d => Number.isInteger(d.slot) && d.slot >= 0 && [d.x, d.y, d.w, d.h].every(Number.isFinite)
       && d.x >= 0 && d.y >= 0 && d.w > 0 && d.h > 0 && d.w <= 64 && d.h <= 64
-      && d.x + d.w <= width && d.y + d.h <= height && (d.sill === undefined || (Number.isFinite(d.sill) && d.sill > d.y && d.sill <= d.y + d.h + EPS)))
+      && d.x + d.w <= width && d.y + d.h <= height && validApertureMask(d.apertureMask, d.w, d.h)
+      && (d.sill === undefined || (Number.isFinite(d.sill) && d.sill > d.y && d.sill <= height)))
     && new Set(data.doors.map(d => d.slot)).size === data.doors.length;
 }
 

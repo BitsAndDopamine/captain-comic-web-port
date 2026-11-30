@@ -51,7 +51,9 @@ class DoorTests(unittest.TestCase):
         opening = door['door']
         self.assertAlmostEqual(opening['x'], 41, delta=.5); self.assertAlmostEqual(opening['w'], 30, delta=1)
         self.assertAlmostEqual(opening['y'], 51, delta=.5)
+        self.assertAlmostEqual(opening['h'], 29, delta=1, msg='visual panel ends at the aperture, before the sill/floor')
         self.assertEqual(opening['sill'], 82, 'the door stands on the floor block under it')
+        self.assertTrue(opening['apertureMask']['rows'])
         self.assertIsNone(PC.measure_door(scene, {'slot': 7, 'x': 40, 'y': 50}, rects, lake=True, double=False),
                           'the single-opening search starts at the (silver) centre post and finds nothing')
 
@@ -62,6 +64,23 @@ class DoorTests(unittest.TestCase):
         door = PC.measure_door(scene, {'slot': 2, 'x': 0, 'y': 0}, [[0, 32, 128, 8, 'ground']], lake=True, double=True)
         self.assertIsNotNone(door); self.assertGreaterEqual(door['door']['x'], 0)
         self.assertIsNone(PC.measure_door(paint(), {'slot': 2, 'x': 0, 'y': 0}, [], lake=True, double=True), 'no opening painted')
+
+    def test_round_arch_aperture_mask_preserves_the_arched_frame(self):
+        scene = paint()
+        for py in range(32 * 4, 72 * 4):
+            logical_y = py / 4
+            half = min(16, 8 + (logical_y - 32))
+            x0, x1 = round((64 - half) * 4), round((64 + half) * 4)
+            scene[py, x0:x1, :3] = 0
+
+        result = PC.measure_door(scene, {'slot': 0, 'x': 48, 'y': 32}, [])
+
+        self.assertIsNotNone(result)
+        door = result['door']
+        widths = [sum(stop - start for start, stop in row) for row in door['apertureMask']['rows']]
+        self.assertLess(widths[0], max(widths), 'the aperture follows the arch instead of a square bounding box')
+        self.assertAlmostEqual(door['h'], 40, delta=.25, msg='the rounded crown is included in the visual panel')
+        self.assertAlmostEqual(door['h'], len(door['apertureMask']['rows']) / PC.SCALE, delta=.25)
 
 
 class VisibleBlockTests(unittest.TestCase):

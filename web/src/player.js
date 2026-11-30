@@ -1,7 +1,7 @@
 // Player update recovered from 0x1698..0x1a92. Terrain/motion use 8px sprite units.
 import { VerticalMotion } from './vertical_motion.js';
 import { spritePosition, placeSprite } from './items.js';
-import { paintedPlayerTick } from './painted_terrain.js?v=7-art-first';
+import { paintedPlayerTick } from './painted_terrain.js?v=8-door-apertures';
 
 export const initialCamera = x => Math.max(0, Math.min(232, Math.floor(x / 8) - 11)) * 8;
 

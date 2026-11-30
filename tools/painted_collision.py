@@ -168,6 +168,26 @@ def ground_top(rects, x, below=None):
     return min(tops) if tops else None
 
 
+def extend_round_door_top(scene, left, right, top, bottom, dark_max):
+    """Include the narrow crown rows of a rounded dark doorway, not its bounding-box truncation."""
+    x0, x1 = round(left * SCALE), round(right * SCALE)
+    y0, y1 = round(top * SCALE), round(bottom * SCALE)
+    opening = scene[y0:y1, x0:x1, :3].max(axis=2) <= dark_max
+    if not opening.size: return top
+    profile = opening.sum(axis=1)
+    widest = int(profile.max())
+    if not widest or int(profile[:SCALE].max()) >= widest * .8: return top
+
+    centre = (x1 - x0) // 2
+    extended = y0
+    for y in range(y0 - 1, max(-1, y0 - 4 * SCALE - 1), -1):
+        row = scene[y, x0:x1, :3].max(axis=1) <= dark_max
+        span = next(((a, b) for a, b in runs(row) if a <= centre < b), None)
+        if span is None or span[1] - span[0] > widest * .8: break
+        extended = y
+    return extended / SCALE
+
+
 def measure_door(scene, record, rects, lake=False, double=False, search=2, dark_max=40):
     """Measure the painted doorway from the picture and build walkable steps to it.
 
@@ -230,6 +250,7 @@ def measure_door(scene, record, rects, lake=False, double=False, search=2, dark_
         xs = np.flatnonzero(columns >= .7 * columns.max()); ys = np.flatnonzero(rows >= .7 * rows.max())
         left, right = x0 + xs.min() / SCALE, x0 + (xs.max() + 1) / SCALE
         top, bottom = y0 + ys.min() / SCALE, y0 + (ys.max() + 1) / SCALE
+    top = extend_round_door_top(scene, left, right, top, bottom, dark_max)
     centre = (left + right) / 2
     ground = ground_top(rects, centre, bottom if lake else None)
     # The lit sill face starts within a few pixels under the opening.
@@ -258,9 +279,22 @@ def measure_door(scene, record, rects, lake=False, double=False, search=2, dark_
                 level = sill + k * gap / count
                 margin = STEP_MARGIN[0] + STEP_MARGIN[1] * k
                 steps.append([left - margin, level, (right - left) + 2 * margin, ground - level, 'stair'])
-    # h spans the whole painted opening (drawn door panel); sill is the walkable floor.
-    door = {'slot': record['slot'], 'x': round(float(left), 2), 'y': round(float(top), 2),
-            'w': round(float(right - left), 2), 'h': round(float(max(sill, bottom) - top), 2), 'sill': round(float(sill), 2)}
+    # Door panels occupy only the painted dark aperture; the sill/floor remains
+    # foreground scenery. Preserve its actual curved/double-leaf silhouette as
+    # quarter-pixel row spans so runtime panels cannot cover the surrounding frame.
+    door_x, door_y = round(float(left), 2), round(float(top), 2)
+    door_w, door_h = round(float(right - left), 2), round(float(bottom - top), 2)
+    mask_x0, mask_y0 = round(door_x * SCALE), round(door_y * SCALE)
+    mask_x1, mask_y1 = round((door_x + door_w) * SCALE), round((door_y + door_h) * SCALE)
+    aperture = scene[mask_y0:mask_y1, mask_x0:mask_x1, :3].max(axis=2) <= dark_max
+    door = {'slot': record['slot'], 'x': door_x, 'y': door_y, 'w': door_w, 'h': door_h,
+            'sill': round(float(sill), 2),
+            'apertureMask': {
+                'scale': SCALE, 'width': int(aperture.shape[1]),
+                'offsetX': round(mask_x0 / SCALE - door_x, 3),
+                'offsetY': round(mask_y0 / SCALE - door_y, 3),
+                'rows': [[[a, b] for a, b in runs(row)] for row in aperture],
+            }}
     return {'door': door, 'steps': steps}
 
 

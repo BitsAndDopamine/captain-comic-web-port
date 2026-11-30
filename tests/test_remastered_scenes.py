@@ -181,6 +181,30 @@ class ExportedSceneTests(unittest.TestCase):
         self.assertGreaterEqual(ground[1], 143, 'collision should ignore the isolated tall grass tips')
         self.assertLessEqual(ground[1], 145, 'collision remains at the visible lawn surface')
 
+    def test_painted_doors_have_aperture_masks_and_only_cave_keeps_invisible_records(self):
+        scenes = json.loads((ROOT / 'web/assets/remastered/manifest.json').read_text())['scenes']
+        world = json.loads((ROOT / 'web/assets/world.json').read_text())
+        by_scene = {(s['area'], s['strip']): s for s in scenes}
+        for area in world['areas']:
+            name = area['area']
+            for strip in area['strips']:
+                scene = by_scene.get((name, strip['strip']))
+                self.assertIsNotNone(scene)
+                doors = scene['collision']['doors']
+                if name == 'CAVE':
+                    self.assertEqual(doors, [], 'CAVE has no painted door art; its original door records animate separately')
+                    continue
+                self.assertEqual({d['slot'] for d in doors}, {d['slot'] for d in strip['doors']}, f'{name}-{strip["strip"]}')
+                for door in doors:
+                    mask = door.get('apertureMask')
+                    self.assertIsNotNone(mask, f'{name}-{strip["strip"]}-{door["slot"]}: transparent aperture mask')
+                    self.assertEqual(mask['scale'], 4)
+                    self.assertLessEqual(abs(len(mask['rows']) - door['h'] * 4), 1)
+
+        castle = by_scene[('CASTLE', 0)]['collision']['doors'][0]['apertureMask']
+        widths = [sum(b - a for a, b in row) for row in castle['rows']]
+        self.assertLess(min(widths[:24]), max(widths[24:80]), 'round arch remains foreground at the top corners')
+
 
 if __name__ == '__main__':
     unittest.main()

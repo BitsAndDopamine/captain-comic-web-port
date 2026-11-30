@@ -13,8 +13,6 @@ Original mode remains the default; the setting is saved in this browser under
 when it is enabled. The first activation loads/validates the HD pack before
 changing the display; unavailable art leaves original mode usable, with the error
 in the button's label/title. A saved enabled preference is restored asynchronously.
-Pressing the button to turn it on **also switches on the 30 FPS animation** (stored like the footer
-toggle); turning it off leaves the animation setting alone (`toggleRemasterWithSmooth` in `animation.js`).
 
 ## Artwork and display
 
@@ -66,8 +64,9 @@ Original mode preserves its DOS-backed gameplay and collisions. The latest
 user-approved **painted Forest variant adapts collisions to the picture**, rather
 than deforming the picture to the old tile grid. It keeps simulation speed and
 jump constants but deliberately changes terrain resolution and uses **practice
-scores**. Unpainted areas retain original collisions. The separate **Animation:
-Original / 30 FPS** toggle remains independent and is not automatically enabled.
+scores**. Unpainted areas retain original collisions. Original and Remastered share
+the same adaptive `requestAnimationFrame` presentation and always-on render
+interpolation; their gameplay clocks remain unchanged.
 
 ## Scenery versus collision
 
@@ -79,7 +78,11 @@ Remastered, separate measured collision surfaces follow the existing grass,
 ledges, bare wood and rocks. Original map files are untouched. Actors, pickups and
 effects are never baked in. Dynamic door panels/opening/shutters fit the measured
 painted frames; interaction and arrival use those same positions without cutting
-or warping the background. Door links and key rules remain unchanged.
+or warping the background. Door overlays are clipped to a per-door aperture mask,
+so round masonry and floor pixels stay in front; the stored scene image remains
+byte-identical. CAVE has no painted door frames, so its invisible records use a
+brief Cave-colored iris only during the existing transition ticks. Door links and
+key rules remain unchanged.
 
 Castle darkness still hides all terrain without the Lantern. Original mode keeps
 the original atlas images; Remastered maps their source rectangles to HD tile
@@ -160,7 +163,7 @@ To rebuild only the HD pack after normal assets exist:
 python3 tools/export_remastered_assets.py
 ```
 
-Output: version-7 `web/assets/remastered/manifest.json`, 66 RGBA fallback/sprite/UI
+Output: version-8 `web/assets/remastered/manifest.json`, 66 RGBA fallback/sprite/UI
 images, plus three scene images when all local Forest masters are installed. `scenes`
 is validated separately against the original level dimensions and strip indices.
 All of `web/assets/` remains ignored generated material.

@@ -1,5 +1,6 @@
 // Optional skin and art-first terrain; original images and map records stay intact.
-import { validPaintedCollision } from './painted_terrain.js?v=7-art-first';
+import { validPaintedCollision } from './painted_terrain.js?v=8-door-apertures';
+import { clipDoorAperture } from './doors.js?v=8-door-apertures';
 export const REMASTERED_STORAGE_KEY = 'captain-comic.remastered.v1';
 export const REMASTERED_SCALE = 4;
 
@@ -60,16 +61,20 @@ export function remasteredContext(context, replacements, scenes = new Map()) {
           // An area whose original draws no door art (CAVE: the transition tile is plain wall) has no painted
           // opening either; a 32x32 patch of that tile over the painting would only show as a stray box.
           if (!measured) continue;
-          const door = { ...original, ...measured, painting: true };
-          const width = door.painting ? door.w : 32, height = door.painting ? door.h : 32;
-          if (door.x + width <= camX || door.x >= camX + pf.w) continue;
-          for (let row = 0; row < 2; row++) for (let col = 0; col < 2; col++) {
-            const id = world.areaData.transitionTiles[row * 2 + col];
-            const args = [world.tiles.img, id % world.tiles.cols * 16, Math.floor(id / world.tiles.cols) * 16,
-              16, 16, pf.x + door.x + col * width / 2 - camX, pf.y + door.y + row * height / 2 - camY, width / 2, height / 2];
-            target.drawImage(...remappedDrawArguments(args, replacements));
-          }
-        }
+           const door = { ...original, ...measured, painting: true };
+           const width = door.painting ? door.w : 32, height = door.painting ? door.h : 32;
+           if (door.x + width <= camX || door.x >= camX + pf.w) continue;
+           const x = pf.x + door.x - camX, y = pf.y + door.y - camY;
+           target.save();
+           clipDoorAperture(target, door, x, y);
+           for (let row = 0; row < 2; row++) for (let col = 0; col < 2; col++) {
+             const id = world.areaData.transitionTiles[row * 2 + col];
+             const args = [world.tiles.img, id % world.tiles.cols * 16, Math.floor(id / world.tiles.cols) * 16,
+               16, 16, x + col * width / 2, y + row * height / 2, width / 2, height / 2];
+             target.drawImage(...remappedDrawArguments(args, replacements));
+           }
+           target.restore();
+         }
         return true;
       };
       const value = Reflect.get(target, key, target);
@@ -85,7 +90,7 @@ const defaultLoadImage = url => new Promise((resolve, reject) => {
   image.onerror = () => reject(Error(`Could not load ${url}`)); image.src = url;
 });
 const defaultManifest = async () => {
-  const response = await fetch(`assets/remastered/manifest.json?v=7-art-first&t=${Date.now().toString(36)}`, { cache: 'no-store' });
+  const response = await fetch(`assets/remastered/manifest.json?v=8-door-apertures&t=${Date.now().toString(36)}`, { cache: 'no-store' });
   if (!response.ok) throw Error('Generate the remastered pack with python3 tools/export_remastered_assets.py');
   return response.json();
 };
@@ -104,7 +109,7 @@ export class RemasteredMode {
   get context() { return this.enabled ? this.hdContext : this.raw; }
   async prepare() {
     const manifest = await this.loadManifest(), sources = renderImages(this.assets);
-    if (manifest?.version !== 7 || manifest.scale !== REMASTERED_SCALE || !Array.isArray(manifest.entries)
+    if (manifest?.version !== 8 || manifest.scale !== REMASTERED_SCALE || !Array.isArray(manifest.entries)
       || !Array.isArray(manifest.scenes)
       || manifest.entries.length !== sources.size || manifest.backgrounds !== undefined) throw Error('Remastered pack is stale or incomplete. Re-export assets.');
     const keys = new Set();

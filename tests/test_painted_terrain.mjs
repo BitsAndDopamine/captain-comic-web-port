@@ -5,7 +5,7 @@ import { PaintedTerrain, validPaintedCollision } from '../web/src/painted_terrai
 import { Player } from '../web/src/player.js';
 import { Pickup, pickupVisualY } from '../web/src/entities.js';
 import { Game } from '../web/src/main.js';
-import { doorAtPlayer, doorArrival, drawDoorOpening } from '../web/src/doors.js';
+import { doorAtPlayer, doorArrival, drawDoorOpening, drawRemasteredHiddenDoor } from '../web/src/doors.js';
 
 const json = name => JSON.parse(readFileSync(new URL(`../web/assets/${name}.json`, import.meta.url)));
 const config = json('mechanics').playerPhysics;
@@ -16,8 +16,13 @@ const player = (x, feet) => new Player(x + 2, feet - 15, config, { w: 16, h: 32 
 test('painted collision validates bounded geometry without modifying the original tile mask', () => {
   const data = collision([[0, 140.25, 2048, 19.75, 'ground']]);
   assert.equal(validPaintedCollision(data, 2048, 160), true);
+  const apertureMask = { scale: 4, width: 64, offsetX: 0, offsetY: 0,
+    rows: Array.from({ length: 64 }, () => [[0, 64]]) };
+  const withDoor = { ...data, doors: [{ slot: 0, x: 0, y: 80, w: 16, h: 16, sill: 96, apertureMask }] };
+  assert.equal(validPaintedCollision(withDoor, 2048, 160), true);
   for (const bad of [collision([[-1, 140, 2048, 20, 'ground']]), collision([[0, NaN, 20, 20, 'wood']]),
-    collision([[0, 150, 20, 20, 'wood']]), { ...data, doors: [{ slot: 0, x: 0, y: 0, w: 999, h: 32 }] }]) {
+    collision([[0, 150, 20, 20, 'wood']]), { ...data, doors: [{ slot: 0, x: 0, y: 0, w: 999, h: 32 }] },
+    { ...withDoor, doors: [{ ...withDoor.doors[0], apertureMask: { ...apertureMask, rows: [[[0, 80]]] } }] }]) {
     assert.equal(validPaintedCollision(bad, 2048, 160), false);
   }
 });
@@ -112,10 +117,43 @@ test('painted doors interact, arrive and animate at the existing painted frame, 
   const p = { w: 12, h: 15 }; Object.assign(p, doorArrival(p, { w: 16, h: 32 }, door));
   assert.equal(doorAtPlayer(p, { w: 16, h: 32 }, [door], true), door);
   assert.equal(doorAtPlayer(p, { w: 16, h: 32 }, [door], false), null);
-  const calls = [], ctx = { fillRect: (...a) => calls.push(a), drawImage() {} };
+  const calls = [], ctx = { save() {}, restore() {}, beginPath() {}, rect() {}, clip() {}, fillRect: (...a) => calls.push(a), drawImage() {} };
   drawDoorOpening(ctx, { img: {}, cols: 16 }, [48, 49, 48, 49], door, { opening: true, shutters: false }, { x: 7, y: 7 }, 1852, 0);
   assert.deepEqual(calls[0].slice(2), [22.25, 30.5]);
   assert.deepEqual(calls[0].slice(0, 2), [72.5, 103.25]);
+});
+
+test('painted door panels clip to the aperture mask, not the round frame or sill', () => {
+  const calls = [], clips = [];
+  const ctx = { save() {}, restore() {}, beginPath() {}, rect: (...a) => clips.push(a),
+    clip() { calls.push('clip'); }, fillRect: (...a) => calls.push(['fill', ...a]), drawImage: (...a) => calls.push(['tile', ...a]) };
+  const door = { painting: true, x: 40, y: 50, w: 20, h: 30, apertureMask: {
+    scale: 4, width: 80, offsetX: 0, offsetY: 0, rows: [[[30, 50]], [[20, 60]], [[8, 72]], [[0, 80]]],
+  } };
+  drawDoorOpening(ctx, { img: {}, cols: 16 }, [48, 49, 48, 49], door,
+    { opening: true, shutters: false }, { x: 7, y: 7 }, 0, 0);
+  assert.deepEqual(clips.slice(0, 4), [[54.5, 57, 5, .25], [52, 57.25, 10, .25],
+    [49, 57.5, 16, .25], [47, 57.75, 20, .25]], 'arch-shaped aperture clips the rectangular panel');
+  assert.ok(calls.includes('clip'));
+  assert.deepEqual(calls.find(c => Array.isArray(c) && c[0] === 'fill').slice(1), [47, 57, 20, 30]);
+});
+
+test('unpainted Remastered doors show an iris animation only while opening', () => {
+  const ellipses = [];
+  const ctx = { save() {}, restore() {}, beginPath() {}, rect() {}, clip() {}, fill() {}, stroke() {},
+    ellipse: (...args) => ellipses.push(args) };
+  const door = { x: 64, y: 96 };
+  const frame = { opening: true, shutters: true };
+  for (let tick = 0; tick < 3; tick++) {
+    drawRemasteredHiddenDoor(ctx, door, frame, { x: 7, y: 7 }, 0, 0, 'departure', tick);
+  }
+  assert.deepEqual(ellipses.filter((_, i) => i % 2 === 0).map(call => call[2]), [12, 14, 16], 'iris opens across door ticks');
+  const count = ellipses.length;
+  assert.equal(drawRemasteredHiddenDoor(ctx, door, { opening: false }, { x: 7, y: 7 }, 0, 0, 'departure', 3), false);
+  assert.equal(ellipses.length, count, 'closed/unpainted portals remain invisible at rest');
+  const main = readFileSync(new URL('../web/src/main.js', import.meta.url), 'utf8');
+  assert.match(main, /this\.world\.paintedTerrain && !transition\.door\.painting/);
+  assert.match(main, /drawRemasteredHiddenDoor\(/);
 });
 
 test('a full jump may rise past the strip top so a painted trunk taller than the DOS map stays reachable', () => {

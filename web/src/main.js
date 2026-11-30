@@ -5,11 +5,11 @@
 // Keys: left/right = walk, Up = jump, Space = fire, Alt+Key = door; 1/2/3 and [ ] debug.
 
 import { loadAssets } from './assets.js';
-import { Player, initialCamera } from './player.js?v=7-art-first';
+import { Player, initialCamera } from './player.js?v=8-door-apertures';
 import { Fireball, Pickup, pickupContact, pickupVisible, pickupVisualY, fireballOrigin } from './entities.js';
 import { DeathSequence } from './death.js';
 import { EnemySystem, playerSpriteUnits, fireballEnemyContact } from './enemies.js';
-import { doorAtPlayer, doorArrival, doorAnimationFrame, drawDoorOpening } from './doors.js?v=7-art-first';
+import { doorAtPlayer, doorArrival, doorAnimationFrame, drawDoorOpening, drawRemasteredHiddenDoor } from './doors.js?v=8-door-portal';
 import { Startup, initialPlayerPosition } from './startup.js';
 import { drawTilemap, renderCameraX } from './tilemap.js?v=6';
 import { LifeSystem, drawLifeIcons, drawEnergyCells, drawFireballCapacity } from './lives.js';
@@ -25,9 +25,9 @@ import { Victory, hasAllTreasures } from './victory.js';
 import { createPaletteScreens } from './palette.js';
 import { TouchControls } from './touch_controls.js';
 import { Presentation } from './presentation.js';
-import { AnimationMode, VisualTimeline, toggleRemasterWithSmooth } from './animation.js';
-import { RemasteredMode } from './remastered.js?v=7-art-first';
-import { PaintedTerrain } from './painted_terrain.js?v=7-art-first';
+import { VisualTimeline } from './animation.js?v=native-refresh';
+import { RemasteredMode } from './remastered.js?v=8-door-apertures';
+import { PaintedTerrain } from './painted_terrain.js?v=8-door-apertures';
 import { DebugTools } from './debug_tools.js';
 
 const VIEW_W = 320, VIEW_H = 200;
@@ -532,12 +532,17 @@ export class Game {
     ctx.fillRect(PF.x, PF.y, PF.w, PF.h);
     this.world.dark = terrainIsDark(this.area, this.inventory, this.assets.mechanics.items.lantern);
     this.world.draw(ctx, camX, camY);
-    const transition = this.doorTransition;
-    const doorFrame = transition && doorAnimationFrame(transition, this.assets.mechanics.doors);
-    if (doorFrame) {
-      drawDoorOpening(ctx, this.world.tiles, this.world.areaData.transitionTiles,
-        transition.door, this.world.dark ? { ...doorFrame, shutters: false } : doorFrame, PF, camX, camY);
-    }
+      const transition = this.doorTransition;
+      const doorFrame = transition && doorAnimationFrame(transition, this.assets.mechanics.doors);
+      if (doorFrame) {
+        const frame = this.world.dark ? { ...doorFrame, shutters: false } : doorFrame;
+        if (this.world.paintedTerrain && !transition.door.painting) {
+          drawRemasteredHiddenDoor(ctx, transition.door, frame, PF, camX, camY, transition.stage, transition.elapsedTicks);
+        } else {
+          drawDoorOpening(ctx, this.world.tiles, this.world.areaData.transitionTiles,
+            transition.door, frame, PF, camX, camY);
+        }
+      }
     const explosionFrame = death?.explosionFrame ?? -1;
     const deathPlayerVisible = !death || death.playerVisible;
     if (showPlayer && !this.runEnded && (worldActive || victory.playerVisible)
@@ -649,14 +654,10 @@ async function main() {
   const scoreStorage = document.getElementById('score-storage');
   const fullscreenButton = document.getElementById('fullscreen');
   const touchButton = document.getElementById('touch-toggle');
-  const animationButton = document.getElementById('animation-toggle');
   const remasteredButton = document.getElementById('remastered-toggle');
   const debugButton = document.getElementById('debug-tools-button');
   let storage = null;
   try { storage = window.localStorage; } catch { /* Private/blocked storage: keep scores in memory. */ }
-  const animationMode = new AnimationMode(storage);
-  game.visuals.enabled = animationMode.smooth;
-  window.__animationMode = animationMode;
   const remastered = new RemasteredMode(canvas, assets, { storage, onChange(mode) {
     ctx = mode.context;
     audio.setSynth(mode.enabled);   // Remastered re-voices the original cues with 1980s synth sounds
@@ -667,8 +668,8 @@ async function main() {
     remasteredButton.textContent = mode.loading ? 'Slop remaster…' : mode.error ? 'Slop remaster unavailable' : 'Slop remaster';
     remasteredButton.setAttribute('aria-pressed', String(mode.enabled));
     remasteredButton.setAttribute('aria-busy', String(mode.loading));
-    remasteredButton.title = mode.error || `Unfinished: 4× painted art. Turning it on also turns on 30 FPS animation. Painted areas use art-matched collisions and practice scores; Original mode is unchanged.${mode.warning ? ' Setting is kept in this tab only.' : ''}`;
-    animationMode.invalidate(); presentation.layout();
+    remasteredButton.title = mode.error || `Unfinished: 4× painted art. Painted areas use art-matched collisions and practice scores; Original mode is unchanged.${mode.warning ? ' Setting is kept in this tab only.' : ''}`;
+    game.visuals.reset(); presentation.layout();
   } });
   window.__remastered = remastered;
   if (remastered.requested) audio.setSynth(true);   // start fetching the synth voices before the HD art is ready
@@ -708,13 +709,9 @@ async function main() {
     audio.setEnabled(!audio.enabled);
     audio.unlock();
   });
-  animationButton.addEventListener('click', () => {
-    animationMode.toggle(); game.visuals.enabled = animationMode.smooth; game.visuals.reset();
-    if (!startup.active && !menu.frozen) canvas.focus();
-  });
   debugButton.addEventListener('click', () => debugTools.open());
   remasteredButton.addEventListener('click', async () => {
-    if (await toggleRemasterWithSmooth(remastered, animationMode)) { game.visuals.enabled = true; game.visuals.reset(); }
+    await remastered.toggle(); game.visuals.reset();
     if (!startup.active && !menu.frozen && !inputSetup.active) canvas.focus();
   });
   pauseButton.addEventListener('click', pauseGame);
@@ -808,11 +805,7 @@ async function main() {
     soundButton.hidden = isScores;
     fullscreenButton.hidden = isScores;
     touchButton.hidden = isScores;
-    animationButton.hidden = isScores;
     remasteredButton.hidden = isScores;
-    animationButton.textContent = animationMode.smooth ? 'Animation: 30 FPS' : 'Animation: Original';
-    animationButton.setAttribute('aria-pressed', String(animationMode.smooth));
-    animationButton.title = `Visuals only; original gameplay speed and timing.${animationMode.warning ? ' Setting is kept in this tab only.' : ''}`;
     soundButton.textContent = audio.failed ? 'Sound unavailable' : `Sound: ${audio.enabled ? 'on' : 'off'}`;
     soundButton.setAttribute('aria-pressed', String(!audio.enabled));
     if (isScores) {
@@ -896,7 +889,7 @@ async function main() {
     game.player.jumpQueued = false;
     gamepad.reset(); padState = {};
   }
-  function resetClock() { acc = 0; last = performance.now(); animationMode.invalidate(); }
+  function resetClock() { acc = 0; last = performance.now(); game.visuals.reset(); }
   function freezeInput() { clearInput(); resetClock(); audio.stop(); syncMenu(); }
   function pauseGame() {
     if (startup.active || game.runEnded || !menu.pause()) return;
@@ -927,7 +920,7 @@ async function main() {
     audio.stop();
     game = new Game(assets, audio, testOptions);
     game.setPaintedScenes(remastered.enabled ? remastered.scenes : null);
-    game.visuals.enabled = animationMode.smooth;
+    game.visuals.reset();
     window.__game = game;
     menu.reset(); clearInput(); resetClock(); syncMenu();
     gameRenderTime = 0;
@@ -1074,7 +1067,7 @@ async function main() {
       teleportPressed = false;
       acc -= STEP;
     }
-    if (animationMode.shouldDraw(now)) drawOpening(now);
+    drawOpening(now);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

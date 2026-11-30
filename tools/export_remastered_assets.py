@@ -364,7 +364,7 @@ def main(guides_only=False):
                 export(f'item:{name}', item['img'], f'hud/item_{name}.png',
                        custom=canonical_item_icon(name, item, sprites, sheets, illustration))
     scenes = export_scenes(resample)
-    manifest = {'version': 7, 'scale': SCALE, 'style': 'Unwarped painted Forest with adapted collisions; cover-inspired actors; cassette interface',
+    manifest = {'version': 8, 'scale': SCALE, 'style': 'Unwarped painted Forest with aperture-masked doors; cover-inspired actors; cassette interface',
                 'note': 'Local generated derivatives. Original files, logical frame sizes and game data are unchanged.',
                 'sprites': len(sprites), 'frames': sum(info['frames'] for info in sprites.values()),
                 'entries': entries, 'scenes': scenes, 'terrain': terrain_layout, 'illustration': {'area': 'FOREST', 'groups': illustration.available,

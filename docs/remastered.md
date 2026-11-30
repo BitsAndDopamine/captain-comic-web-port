@@ -1,13 +1,15 @@
-# Remastered: painted Forest, Lake and Space, and the original-layout cassette HUD
+# Remastered: complete painted areas and the original-layout cassette HUD
 
 The footer button, labelled **Slop remaster** while this mode is unfinished (its internal id and
 setting key stay `remastered`), toggles illustrated/comic game art and a separate
-1980s cassette-futurist interface. The current artistic reinterpretation pass is
-limited to the **player, Forest strips 0–2, Lake strips 0–2, Space (moon) strips 0–2, BASE (space station) strips 0–2, CAVE (magenta cavern) strips 0–2, SHED (stone storeroom) strips 0–2, CASTLE (night castle halls) strips 0–2 and COMP (inside a computer) strips 0–2: every area is painted now** (see
-[art_prompts_lake.md](art_prompts_lake.md), [art_prompts_space.md](art_prompts_space.md), [art_prompts_base.md](art_prompts_base.md), [art_prompts_cave.md](art_prompts_cave.md), [art_prompts_shed.md](art_prompts_shed.md), [art_prompts_castle.md](art_prompts_castle.md), [art_prompts_comp.md](art_prompts_comp.md)). Other area-specific scenery keeps
-the preceding original-derived comic treatment. **All three Forest strips now
-use complete painted scenes**, superseding the unsuccessful tile-seam experiments.
-The approved strip-0 painting is unchanged; strips 1–2 extend its style.
+1980s cassette-futurist interface. The current pass covers the player, shared actor
+and item art, and **complete painted scenes for all three strips in all eight areas**
+(see the [Forest records](art_prompts_forest_v3.md), [continuation prompts](art_prompts_forest_continuation.md),
+and the per-area art prompts for [Lake](art_prompts_lake.md), [Space](art_prompts_space.md),
+[Base](art_prompts_base.md), [Cave](art_prompts_cave.md), [Shed](art_prompts_shed.md),
+[Castle](art_prompts_castle.md), and [COMP](art_prompts_comp.md)). These painted scenes
+supersede the earlier tile-seam experiments; their masters remain separate by area.
+Original mode remains the default and preserves the original maps and rendering.
 Original mode remains the default; the setting is saved in this browser under
 `captain-comic.remastered.v1`. The button's pressed state and amber indicator show
 when it is enabled. The first activation loads/validates the HD pack before
@@ -22,13 +24,11 @@ in the button's label/title. A saved enabled preference is restored asynchronous
   player is scaled uniformly to 90%, centered horizontally and anchored at the
   original foot baseline; its proportions remain unchanged. Standard enemies/items
   are 64×64 per 16×16 logical frame.
-- The player and Forest are fresh artistic reinterpretations of the supplied
-  *Captain Comic II* cover: blue armor, red sleeves, yellow gloves, a chrome visor,
-  heroic adult anatomy, clean inks and rich smooth comic-cover shading. The art is
-  not an enlarged old pixel silhouette, and does not inherit its distorted limbs,
-  face/helmet shapes, worm-like textures or scaling artifacts. Red/blue birds,
-  the Cola/key/shield pickups and player/combat effects receive matching artwork.
-  See [the exact generation prompts](art_prompts_forest_cover.md).
+- The player and shared actor/item sprites use the illustrated spacesuit/comic style
+  documented in [the cover-art prompts](art_prompts_forest_cover.md). Each area's
+  complete scenery follows its own prompt and master; no old pixel silhouettes or
+  upscaled terrain masks are traced. Shared canonical actors, pickups and effects
+  are reused wherever the original game uses them.
 - The cassette HUD keeps the **original frame and icon layout** (playfield window
   7,7 196x162; score, weapon/shield, inventory wells; life strip) but is drawn as a
   **grey 1980s plastic dashboard**: warm-grey ABS case with bevels and speckle grain,
@@ -51,9 +51,9 @@ in the button's label/title. A saved enabled preference is restored asynchronous
   cola can are redrawn, in their original boxes at original sizes (hero 16x32 at 8,8;
   can 11x16 at 110,23) with the new spacesuit hero and the new can. Functional web
   buttons/forms, the original notice/story and footer instructions remain readable.
-- Each Forest strip uses an **8192×640 complete scenery painting**, registered to
-  its 2048×160 logical strip. Whole trees and castles are coherent drawings. The
-  **517 tile sprites** remain the fallback for every unpainted strip.
+- Each painted area strip uses an **8192×640 complete scenery painting**, registered
+  to its 2048×160 logical strip. The original-derived **517 tile sprites** are the
+  fallback for any strip without an installed scene master.
 - The actual canvas backing store switches from **320×200 to 1280×800**. This is
   not merely CSS enlargement or a filter over the original low-resolution canvas.
   A draw adapter scales source rectangles only, while retaining logical placement.
@@ -62,11 +62,11 @@ in the button's label/title. A saved enabled preference is restored asynchronous
   Original mode restores its original EGA controls, images,
   nearest-neighbour rendering and 320×200 backing store.
 
-Original mode preserves its DOS-backed gameplay and collisions. The latest
-user-approved **painted Forest variant adapts collisions to the picture**, rather
-than deforming the picture to the old tile grid. It keeps simulation speed and
-jump constants but deliberately changes terrain resolution and uses **practice
-scores**. Unpainted areas retain original collisions. Original and Remastered share
+Original mode preserves its DOS-backed gameplay and collisions. The optional
+painted-scene variant adapts collisions to each picture rather than deforming the
+painting to the old tile grid. It keeps simulation speed and jump constants but
+deliberately changes terrain resolution and uses **practice scores**. Missing-scene
+fallbacks retain original collisions. Original and Remastered share
 the same adaptive `requestAnimationFrame` presentation and always-on render
 interpolation; their gameplay clocks remain unchanged.
 
@@ -92,27 +92,28 @@ sprites. The existing shared map-edge camera clamp applies to painted scenes too
 The scene is skipped by the same darkness guard as tile scenery. Original mode
 always returns to the original map, movement implementation and image rendering.
 
-### Complete Forest scenery
+### Complete painted scenery
 
-`python3 tools/remastered_scenes.py` renders an actor-free full-strip layout guide
-from original exported graphics. Because a 13:1 painting is unwieldy, the image
+`python3 tools/remastered_scenes.py AREA` renders actor-free full-strip layout guides
+from original exported graphics (the default area is FOREST). Because a 13:1 painting is unwieldy, the image
 request uses three overlapping full-height windows into the **same** strip:
 0–768, 640–1408 and 1280–2048. This is scene-level composition, not a tile atlas.
-The accepted pilot and two continuation masters have explicitly measured panel
-registrations (see [the continuation art record](art_prompts_forest_continuation.md)).
+Each current scene master has explicitly measured panel registrations (see
+[the Forest v3 record](art_prompts_forest_v3.md), [the continuation prompts](art_prompts_forest_continuation.md),
+and the per-area art prompts).
 Export excludes their separator/footer rows, registers each panel to world coordinates and
 joins the overlaps away from trunks where possible. No painted tile extraction
 or old silhouette masks are used. **There are no active local wall, ledge, wood or
 portal deformations, inpainting, platform stamps, sky fills, door cuts or mirrored
 edge bands.** Exported scene pixels equal the assembled painting byte-for-byte.
 Collision geometry is separate metadata; see [the current art-first policy and
-implementation](art_first_collisions.md). The previous
-[alignment/warping pass](forest_scene_alignment.md) is superseded history.
+implementation](art_first_collisions.md). No scene deformation is applied.
 
 This is an art-direction/playability pass, not a claim of pixel-perfect painted
 silhouette/collision agreement or full-playthrough validation. Generated detail
-can differ slightly from the old geometry. All Forest strips are covered; other
-areas have not been repainted and keep their previous fallback art.
+can differ slightly from the old geometry. All three strips in all eight areas
+have current painted scenes; each missing master falls back independently to the
+original-derived tile art.
 
 ## Player registration without distorted proportions
 
@@ -169,39 +170,39 @@ To rebuild only the HD pack after normal assets exist:
 python3 tools/export_remastered_assets.py
 ```
 
-Output: version-8 `web/assets/remastered/manifest.json`, 66 RGBA fallback/sprite/UI
-images, plus three scene images when all local Forest masters are installed. `scenes`
-is validated separately against the original level dimensions and strip indices.
+Output: version-8 `web/assets/remastered/manifest.json`, 66 RGBA sprite/UI images,
+and 24 painted scenes when all current area masters are installed. `scenes` is
+validated separately against original level dimensions and strip indices.
 All of `web/assets/` remains ignored generated material.
 
-The illustrated pass uses these ignored local masters:
+The illustrated pass uses active ignored local masters, including:
 
 ```text
-local-art/remastered/forest_cover/hero_actions.png
-local-art/remastered/forest_cover/bird_actions.png
-local-art/remastered/forest_cover/pickups.png
-local-art/remastered/forest_cover/forest_tiles.png
-local-art/remastered/forest_cover/trunk_bark_master.png
-local-art/remastered/forest_scene/FOREST_0_painted_panels.png
-local-art/remastered/forest_scene/FOREST_1_painted_panels.png
-local-art/remastered/forest_scene/FOREST_2_painted_panels.png
+local-art/remastered/forest_cover/hero_master.png
+local-art/remastered/forest_cover/*_actions.png
+local-art/remastered/forest_cover/{items_master,fireball_master,forest_tiles,trunk_bark_master}.png
+local-art/remastered/{forest,lake,space,base,cave,shed,castle,comp}_scene/*_painted_panels.png
+local-art/remastered/screens/{title_logo,space_backdrop_a,space_backdrop_title}.png
 ```
 
-Keep `hero_master.png`, `hero_pose_guide.png` and `cover_reference.jpg` there too
-if you want to revise/recreate the art. [Prompts and input order](art_prompts_forest_cover.md)
-are documented verbatim. Image generation is not deterministic: back up the actual
-masters. They are intentionally **not in Git**. On a fresh source-only checkout
+`hero_pose_guide.png`, `cover_reference.jpg`, the current Forest tile guide and
+original sprite reference sheets are also retained for the art record. [Prompts and
+input order](art_prompts_forest_cover.md) are documented.
+Image generation is not deterministic; the active masters are intentionally **not
+in Git**. On a fresh source-only checkout
 without them, the exporter produces the previous original-derived comic fallback,
 not the new cover-style illustrations. The interface remains reproducible from
-original assets. `--guides-only` still creates original reference sheets, while
-`python3 tools/forest_illustration.py` creates the anatomical pose guide.
+original assets. Regenerate area guides with `python3 tools/remastered_scenes.py AREA`;
+`python3 tools/forest_illustration.py` creates the anatomical pose guide. The owner
+has backed up the complete ignored source-art folder externally; redundant local
+backup folders, duplicate masters and generated diagnostics were removed. Only
+current art references (such as the Forest tile/pose guides) are retained locally;
+other guides can be regenerated with the scripts.
 
-Only the explicitly scoped `forest_scene` masters are active as panoramas.
-Earlier rejected panorama experiments are still unused. Each missing master uses
-the tile fallback for that strip; without any masters `scenes` is empty. No image service is called
-by asset export. Exact scene prompt, references and job/model are documented in
-[the pilot art record](art_prompts_forest_scene.md) and
-[the continuation record](art_prompts_forest_continuation.md).
+All eight area-scene directories contain the current strip masters. Each missing
+master independently uses the original-derived tile fallback; with no masters the
+`scenes` list is empty. No image service is called by asset export. Exact prompts,
+references and job/model are documented in the current Forest and per-area art records.
 
 Painted inputs, reference guides, generated derivatives and original game data
 must not accidentally be added to the source-only repository. This feature does

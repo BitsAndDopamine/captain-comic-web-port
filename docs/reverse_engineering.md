@@ -267,9 +267,9 @@ the slot's phase to 2 when that bit was set. This changes movement cadence; see
 
 Enemies are spawned dynamically relative to the camera/player, not at static map
 coordinates. `world.json` deliberately does **not** invent spawn x/y positions.
-The web port now uses the original spawn scheduler and all five movement routines
-in `web/src/enemies.js`, including directional animation, contact/hit windows,
-effects and staggered recycling. `web/src/spawns.js` is historical and unused.
+The web port uses the original spawn scheduler and all five movement routines in
+`web/src/enemies.js`, including directional animation, contact/hit windows, effects
+and staggered recycling.
 
 ## 3. Other confirmed mechanics / leads
 

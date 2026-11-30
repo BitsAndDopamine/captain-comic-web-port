@@ -22,7 +22,7 @@ export class InputSetup {
         <div id="input-bindings"></div>
         <p id="input-setup-message" role="status"></p>
         <p id="input-storage-warning"></p>
-        <div class="input-setup-actions"><button id="input-defaults" type="button">Restore defaults</button><button id="input-back" type="button">Back to startup</button></div>
+        <div class="input-setup-actions"><button id="input-defaults" type="button" data-icon="↺">Restore defaults</button><button id="input-back" type="button" data-icon="↩">Back to startup</button></div>
       </div>`;
     this.find = id => root.querySelector(`#${id}`);
     this.find('input-back').addEventListener('click', () => this.close());
@@ -77,6 +77,7 @@ export class InputSetup {
       const row = document.createElement('div'), label = document.createElement('span'), button = document.createElement('button');
       row.className = 'input-binding'; label.id = `label-${action}`; label.textContent = ACTION_LABELS[action] ?? 'Pause / Continue';
       button.type = 'button'; button.id = `bind-${action}`; button.setAttribute('aria-labelledby', `${label.id} ${button.id}`);
+      button.dataset.icon = keyboard ? '⌨' : '●';
       button.setAttribute('aria-pressed', String(this.capture === action));
       button.textContent = keyboard ? keyLabel(bindings[action]) : padLabel(bindings[action]);
       button.addEventListener('click', () => {

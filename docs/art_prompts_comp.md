@@ -1,8 +1,9 @@
 # COMP (inside a computer): painted scenes, collision and enemies
 
-Eighth and last painted area after Forest, Lake, Space, BASE, CAVE, SHED and CASTLE, same art-first pipeline
-(`tools/remastered_scenes.py`, `tools/painted_collision.py`, manifest v7 scenes with `collision`; painted runs use the
-practice score board, Original mode is untouched). Back up `local-art/`; it is git-ignored and generation is not deterministic.
+Eighth and last painted area after Forest, Lake, Space, BASE, CAVE, SHED and CASTLE,
+same art-first pipeline (`tools/remastered_scenes.py`, `tools/painted_collision.py`,
+version-8 scene manifest). Painted runs use the practice score board; Original mode
+is untouched. Active masters are ignored by Git; the owner has a complete external backup.
 
 ## What COMP is
 
@@ -16,8 +17,8 @@ Forest. 2 doors (`COMP-1`, `COMP-2`; strip 1 has none). Enemies: STAR1, STAR2, S
 
 `python3 tools/remastered_scenes.py COMP` writes the stacked guides (x=0/640/1280) to
 `local-art/remastered/comp_scene/COMP_{n}_panels_guide.png`. No `VOID_PITS`: the board is already black. Inputs per strip: the
-guide, then `forest_scene/FOREST_0_painted_panels_v3.png` as style reference. Outputs `comp_scene/COMP_{n}_painted_panels.png`
-(1586x992; copies and guides in `backups/comp_v1/`), all with the tool-selected **`openai/gpt-image-2.6-flare`**.
+guide, then `forest_scene/FOREST_0_painted_panels.png` as style reference. Outputs the active
+`comp_scene/COMP_{n}_painted_panels.png` masters (1586x992), all with the tool-selected **`openai/gpt-image-2.6-flare`**.
 `COMP` uses the exact-thirds layout (`BASE_LAYOUTS`).
 
 | Strip | Job | SHA-256 |

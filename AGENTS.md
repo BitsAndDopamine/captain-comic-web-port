@@ -81,17 +81,16 @@
   Original mode must restore exact original images/nearest-neighbour320x200 output.
   `export_remastered_assets.py` builds every sprite frame plus tiles/HUD/sys/palette
   variants after normal export; generated pack in ignored `web/assets/remastered/`.
-  Earlier raw experiments are unused; only the scoped cover-art masters below are
-  active. Fresh source-only checkouts without them generate the original-derived fallback.
+  Earlier raw experiments are unused; only current scoped sprite and area-scene
+  masters are active. Fresh source-only checkouts without them generate the fallback.
   No original files modified; new cassette colors/UI are allowed only in this
   user-requested optional skin. Animation mode is independent. See `docs/remastered.md`.
-  Pack version8 includes user-approved whole-scene Forest strips0..2;517 tile
-  sprites remain fallback elsewhere. Original mode always uses the original
-  tile renderer and untouched DOS collisions. Never edit original maps/files.
-  LATEST user direction: preserve pictures, adapt collisions in Remastered when
-  needed; only this optional painted-scene variant may change terrain resolution.
-  Prior panorama prohibition is superseded ONLY for Forest0..2;
-  earlier rejected panoramas remain unused. HUD/score/energy/life/
+  Pack version8 includes whole-scene paintings for all three strips in all eight
+  areas. A missing master falls back independently to original-derived tile art.
+  Original mode always uses the original tile renderer and untouched DOS collisions.
+  Never edit original maps/files. LATEST user direction: preserve every painted
+  picture, adapt collision in Remastered when needed; only this optional painted-scene
+  variant may change terrain resolution. HUD/score/energy/life/
   capacity/pause/Game Over are assembled by `remastered_interface.py` with unchanged
   logical geometry and distinct opaque states. Prior panoramas/AI art are unused.
   Fallback style: original-derived1980s comic game art, cassette interface
@@ -105,8 +104,8 @@
   Inventory uses canonical world-item art. No global vignette/scanline lighting
   pass; it would change repeated components by position. Older AI paintings and
   terrain redesigns are unused; the current illustration override is described below.
-  Current scoped illustration prototype overrides PLAYER, Forest birds/pickups/
-  effects and Forest terrain with local masters in `local-art/remastered/forest_cover/`.
+  The current scoped illustration pass overrides PLAYER, enemies, pickups/effects
+  and Forest tiles with active masters in `local-art/remastered/forest_cover/`.
   PLAYER is now a compact, non-muscular 1980s spacesuit (blue, red, yellow, magenta
   round visor) built from the original sprite, see docs/art_prompts_forest_cover.md §7;
   the muscular cover-style hero is superseded. Current player actions are the v2
@@ -123,9 +122,11 @@
   its horizontal center and grounded foot baseline fixed. Do not crop or stretch
   its proportions. Death/teleport/Wand effects retain permitted4px centered visual
   overscan; collision metadata stays16x32. Other unique area scenery and HUD stay unchanged;
-  shared canonical assets may carry over. Missing local masters use comic fallback.
-  Exact prompts/model/input order: `docs/art_prompts_forest_cover.md`. Keep paintings
-  ignored and backed up; no image service is called by export. See forest-art tests.
+  shared canonical assets may carry over; missing per-area scene masters use tile fallback.
+  Exact prompts/model/input order: `docs/art_prompts_forest_cover.md`. Active masters
+  stay ignored; the owner has a complete external backup. Do not keep redundant local
+  backups/previews or superseded images. No image service is called by export.
+  See forest-art tests.
   Forest trunk seams: `forest_trunks.py` repairs only pairs34/35,37/38,39/40,41/42
   from one periodic shaft/bark master. All vertical connectors and center-column
   splits match exactly; no stacked flares/waists or stray edge lines. Preserve
@@ -148,7 +149,8 @@
   is painted too. MASTER_LAYOUTS records whole-panel crops. No active local wall,
   ledge, wood or portal warps, inpainting, sky fills, door cuts, cloned masonry or
   mirrored edge bands. Scene PNGs must equal assemble_panels output byte-for-byte.
-  Earlier forest_scene_registration.py deformation routines are INACTIVE history.
+  `forest_scene_registration.py` is retained for active read-only shape/color
+  measurement helpers; its deformation routines are inactive.
   painted_collision.py measures separate version1 collision metadata from the
   intact pictures: ground islands, visible ledges, bare wood, rocks and door frames.
   Base/Castle platform collision tops snap upward to the first dense painted material
@@ -168,14 +170,7 @@
   without clearing or stretching the background. Missing scene -> tile fallback
   and Original collision. Validate bounded finite geometry atomically with art.
   Scene revisions hash RGBA bytes; validate16hex digits and version image requests
-  so old cached PNGs cannot hide fixes. Shipping policy: docs/art_first_collisions.md;
-  docs/forest_scene_alignment.md is superseded history, not an active pipeline.
-  SHELVED experiment: tools/forest_compose.py repaints each strip from the original
-  layout with new material swatches (local-art/remastered/forest_materials/) so
-  original collision could be kept. User chose to keep the shipping painted-scene
-  pipeline above instead; the compositor is UNINTEGRATED (not used by the exporter,
-  manifest, game or tests) and has known defects. See docs/forest_compose_status.md
-  if it is ever revived.
+  so old cached PNGs cannot hide fixes. Shipping policy: docs/art_first_collisions.md.
   BASE (space station, all 3 strips) too: docs/art_prompts_base.md; `base_material` (cyan blocks), pits drawn black in the guide
   (`VOID_PITS`), `measure_door(double=True)` for the 2-leaf doors, `visible=` makes painted-cyan decor cells solid; refine tops to the visible cyan surface.
   CAVE (magenta cavern, all 3 strips) too: docs/art_prompts_cave.md; `cave_material` (magenta rock + grey brick), no painted doors
@@ -195,10 +190,9 @@
   tile-edge guards (3 px / 4 px) and new ROCK/SAUCER enemy art; hills are painted dark on purpose
   and the SPACE guide shows pits as pure black (GAP_HILL_TILES) so holes stay visible.
   CURRENT masters are the v3 repaintings (user asked for completely new images):
-  `docs/art_prompts_forest_v3.md` has prompts/jobs/hashes and MASTER_LAYOUTS rows.
-  Older prompts: `docs/art_prompts_forest_scene.md` and
-  `docs/art_prompts_forest_continuation.md`. No image API
-  during export; masters/outputs remain ignored and must be backed up separately.
+  `docs/art_prompts_forest_v3.md` and `docs/art_prompts_forest_continuation.md` have
+  prompts/jobs/hashes and MASTER_LAYOUTS rows. No image API is called during export;
+  only active masters remain locally, with the complete user backup stored externally.
 - FONT RULE (user): never link or import fonts/stylesheets from other sites. Copy any font into
   `web/fonts/` with its licence and use a relative `@font-face` (VT323, OFL, already bundled).
 - Remastered startup screens: SYS000/001/002 are painted (`tools/remastered_screens.py`, masters in
@@ -282,7 +276,7 @@
 - Original world records: image 0x0fdf0 + area*208, first 203 bytes used.
   24 pickups, 36 doors, 96 enemy behavior slots; **enemy positions are dynamic**.
   `web/src/enemies.js` now implements the original spawn scheduler and five AIs at
-  DOS tick rate. `spawns.js` is historical/unused. Shared DS:d440/d441 persist across
+  DOS tick rate. Shared DS:d440/d441 persist across
   strips: respawn delays 20..100 by20; spawn offset initially22, first candidate24.
   High-bit behavior seeds phase2; preserve its cadence semantics. Original shot and
   contact windows use sprite units, not the provisional player AABB. See

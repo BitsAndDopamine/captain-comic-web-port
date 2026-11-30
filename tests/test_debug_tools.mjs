@@ -13,7 +13,7 @@ const debugSource = fs.readFileSync(new URL('../web/src/debug_tools.js', import.
 test('Debug tools has a dedicated labelled footer button and modal panel with focusable controls', () => {
   assert.match(page, /id="debug-tools-button"[^>]*>Debug tools<\/button>/);
   assert.match(page, /id="debug-tools"[^>]*hidden/);
-  assert.match(debugSource, /id="debug-tools-close" type="button">Close<\/button>/);
+  assert.match(debugSource, /id="debug-tools-close" type="button" data-icon="×">Close<\/button>/);
   assert.match(debugSource, /id="debug-fireball-capacity"/);
   assert.match(debugSource, /id="debug-fireball-energy"/);
   assert.match(debugSource, /id="debug-clear-fireballs"/);

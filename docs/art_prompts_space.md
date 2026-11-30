@@ -1,9 +1,9 @@
 # Space (moon) level: painted scenes, collision and enemies
 
 Third painted area after Forest and Lake, same art-first pipeline
-(`tools/remastered_scenes.py`, `tools/painted_collision.py`, manifest v7 scenes with
-`collision`; painted runs use the practice score board, Original mode is untouched).
-Back up `local-art/`; it is git-ignored and generation is not deterministic.
+(`tools/remastered_scenes.py`, `tools/painted_collision.py`, version-8 scene manifest).
+Painted runs use the practice score board; Original mode is untouched. Active masters
+are ignored by Git; the owner has a complete external backup.
 
 ## Paintings (v2, current)
 
@@ -18,10 +18,9 @@ Back up `local-art/`; it is git-ignored and generation is not deterministic.
    a thick black outline and rim light; hills are very dark, cool, hazy, outline-free and end flat on the
    ground line; every pit is deep black starry space with no hill, rock or haze.
 
-Inputs per strip: `space_scene/SPACE_{n}_panels_guide.png` (v2 guide), then
-`forest_scene/FOREST_0_painted_panels_v3.png` as style reference. Outputs
-`space_scene/SPACE_{n}_painted_panels.png` (1586x992; copies and guides in `backups/space_v2/`;
-the superseded first version is in `backups/space_v1/` and `backups/space_v1_guides/`), all with the
+Inputs per strip: `space_scene/SPACE_{n}_panels_guide.png` (regenerate with the guide command above), then
+`forest_scene/FOREST_0_painted_panels.png` as style reference. Outputs
+the active `space_scene/SPACE_{n}_painted_panels.png` masters (1586x992), all with the
 tool-selected **`openai/gpt-image-2.6-flare`**. `SPACE_LAYOUTS` splits the stacked panels at exact
 thirds (the model followed the guide's proportions; the dark background has no detectable seam).
 

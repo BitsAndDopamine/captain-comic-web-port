@@ -1,13 +1,14 @@
 # Forest scene masters v3 (current shipping art)
 
-Replaces the earlier masters (kept in `local-art/remastered/backups/forest_scene_v1` and
-`_v2`). The user asked for completely new Forest images. Pipeline unchanged: three
-stacked-panel paintings are cropped by `tools/remastered_scenes.py` (art-first, no
-warping) and collision is measured from them (`docs/art_first_collisions.md`).
+These are the current Forest masters; they replace earlier scene paintings. The user
+asked for completely new Forest images. Three stacked-panel paintings are cropped
+by `tools/remastered_scenes.py` (art-first, no warping), and collision is measured
+from them (`docs/art_first_collisions.md`).
 
-Installed as `local-art/remastered/forest_scene/FOREST_{0,1,2}_painted_panels.png`
-(copies of `*_v3.png`; extra safety copies in `local-art/remastered/backups/forest_scene_v3_source/`).
-Back these up off this machine: `local-art/` is git-ignored and generation is not deterministic.
+Installed as `local-art/remastered/forest_scene/FOREST_{0,1,2}_painted_panels.png`.
+Redundant `_v3` copies and local backup folders were removed after the user confirmed
+a complete external folder backup. `local-art/` remains git-ignored; image generation
+is not deterministic.
 
 | Strip | Job | Model (tool-selected) | Size | SHA-256 |
 | --- | --- | --- | --- | --- |
@@ -17,7 +18,7 @@ Back these up off this machine: `local-art/` is git-ignored and generation is no
 
 Input order: strip 0 = `FOREST_0_panels_guide.png`, then `forest_cover/cover_reference.jpg`.
 Strips 1 and 2 = their own `FOREST_{1,2}_panels_guide.png`, then the new strip-0 master
-(`FOREST_0_painted_panels_v3.png`) as the style reference.
+(`FOREST_0_painted_panels.png`) as the style reference.
 
 `MASTER_LAYOUTS` row splits (separator rows excluded) were measured from the dark
 divider lines in each image.

@@ -1,8 +1,8 @@
-# Art-first Remastered Forest (current behavior)
+# Art-first Remastered collision (current behavior)
 
 The user rejected the local background deformations and explicitly requested:
-**preserve the picture; where necessary adapt collision instead**. This supersedes
-the previous alignment/warping strategy in `forest_scene_alignment.md`.
+**preserve every current painted scene; where necessary adapt collision instead**.
+No artwork warping or local background deformation is part of the active pipeline.
 
 ## Painting integrity
 

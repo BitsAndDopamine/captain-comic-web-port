@@ -10,9 +10,8 @@
 /tests/fixtures/
 /docs/player_physics_traces.json
 
-# Historical screenshots and extracted player artwork outside generated folders.
+# Local screenshots outside generated folders.
 /screenshot*.png
-/tools/player_src.png
 
 # Original DOS resource formats/manual if copied outside "game files/".
 *.[eE][xX][eE]

@@ -1,7 +1,8 @@
 # Remastered title, story, ending and startup text pages
 
 Scope (user choices): **SYS000 title, SYS001 story, SYS002 ending**, the **legend (SYS004)** and the
-**startup notice / registration pages**. Back up `local-art/`: it is git-ignored and image generation is not deterministic.
+**startup notice / registration pages**. Active screen masters remain git-ignored; the
+owner has a complete external backup because image generation is not deterministic.
 
 Decisions: painted comic-cover logo for the title; story/ending lettering **typeset from the original
 glyphs** (never painted by a model, so the wording is guaranteed); **starfield only** behind the text
@@ -50,7 +51,8 @@ All three use the tool-selected **`openai/gpt-image-2.6-flare`**.
 | `local-art/remastered/screens/space_backdrop_a.png` (1586x992) | `image_2241844470019nrdhK1CBkIPQr` | `66dfce7ffa6d4e0d` |
 | `local-art/remastered/screens/space_backdrop_title.png` (1586x992) | `image_224184b3a001E4SoH4lFeSG3C7` | `138a3c2b7ba27c2a` |
 
-Copies are in `local-art/remastered/backups/screens_v1/`.
+The active masters are retained once under `local-art/remastered/screens/`; the
+owner's external backup preserves the pre-cleanup folder.
 
 ### 1. Title logo
 

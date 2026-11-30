@@ -1,9 +1,9 @@
 # BASE (space station interior): painted scenes, collision and enemies
 
 Fourth painted area after Forest, Lake and Space, same art-first pipeline
-(`tools/remastered_scenes.py`, `tools/painted_collision.py`, manifest v7 scenes with `collision`; painted
-runs use the practice score board, Original mode is untouched). Back up `local-art/`; it is git-ignored
-and generation is not deterministic.
+(`tools/remastered_scenes.py`, `tools/painted_collision.py`, version-8 scene manifest).
+Painted runs use the practice score board; Original mode is untouched. Active masters
+are ignored by Git; the owner has a complete external backup.
 
 ## What BASE is
 
@@ -18,8 +18,8 @@ has bottom-row pits (8 in strip 0, 10 in strip 1, 9 runs in strip 2, one 20 tile
 `python3 tools/remastered_scenes.py BASE` writes the stacked 768x160 guides (x=0/640/1280) to
 `local-art/remastered/base_scene/BASE_{n}_panels_guide.png`. **Pits are drawn pure black in the guide only**
 (`VOID_PITS`): otherwise the grey wall shows through every gap and pits are invisible (same lesson as Space).
-Inputs per strip: the guide, then `forest_scene/FOREST_0_painted_panels_v3.png` as the style reference.
-Outputs `base_scene/BASE_{n}_painted_panels.png` (1586x992, copies and guides in `backups/base_v1/`), all with
+Inputs per strip: the guide, then `forest_scene/FOREST_0_painted_panels.png` as the style reference.
+Outputs the active `base_scene/BASE_{n}_painted_panels.png` masters (1586x992), all with
 the tool-selected **`openai/gpt-image-2.6-flare`**. `BASE_LAYOUTS` splits the panels at exact thirds.
 
 | Strip | Job | SHA-256 |
@@ -77,7 +77,7 @@ Tests: `tests/test_base_area.py`, plus BASE in `test_painted_terrain.mjs` (walk 
 - **Bug-eyes (`BUG`)**: new art, shared with Lake (see [art_prompts_lake.md](art_prompts_lake.md)).
 - **Glow globe (`GLOBE`)**: painted. Job `image_226e300b7001m75S1LsN6w2Ji7` (an earlier request failed because credits had
   run out), saved as `forest_cover/globe_actions.png` (four equal cells on white, sha256
-  `3b4dea4dd3c423b3c4e1c862d34403c22f6b9c3ce214ce18f24a295b29606745`, backup in `backups/cave_v1/`).
+  `3b4dea4dd3c423b3c4e1c862d34403c22f6b9c3ce214ce18f24a295b29606745`).
   `ForestIllustration.load_base_enemies` loads it (64x64 per frame). Inputs: `forest_cover/original_globe_white.png`, then
   `bird_actions.png` for style. Prompt:
 

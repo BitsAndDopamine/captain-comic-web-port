@@ -159,15 +159,26 @@ test('higher render cadence retains artwork frames and HUD states at each origin
 
 test('the footer keeps only the Slop remaster button; frame-rate mode is removed', () => {
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
-  assert.match(html, /id="remastered-toggle"[^>]*>Slop remaster<\/button>/);
+  assert.match(html, /id="remastered-toggle"[^>]*data-icon="🫟"[^>]*>Slop remaster<\/button>/);
   assert.doesNotMatch(html, /animation-toggle|Animation: (Original|30 FPS)/);
+  const hintStart = html.indexOf('id="game-hint"'), hintEnd = html.indexOf('</span>', hintStart);
+  const linkStart = html.indexOf('<a id="repo-link"'), linkEnd = html.indexOf('</a>', linkStart);
+  assert.ok(hintStart >= 0 && hintEnd > hintStart && !html.slice(hintStart, hintEnd).includes('repo-link'),
+    'repository link is not inside the black hint box');
+  assert.match(html.slice(linkStart, linkEnd + 4), /<a id="repo-link"[^>]*>github<\/a>/);
+  assert.doesNotMatch(html.slice(linkStart, linkEnd + 4), /hidden|GitHub repo/i);
+  for (const icon of ['♫', 'Ⅱ', '★', '↩', '▶', '⚙', '□', '☰']) assert.ok(html.includes(`data-icon="${icon}"`), `footer icon ${icon}`);
   const main = readFileSync(new URL('../web/src/main.js', import.meta.url), 'utf8');
   assert.match(main, /'Slop remaster…'/); assert.match(main, /'Slop remaster unavailable'/);
+  assert.doesNotMatch(main, /repoLink|repo-link\.hidden/);
   assert.doesNotMatch(main, /AnimationMode|animationMode|shouldDraw|captain-comic\.animation\.v1|30 FPS/);
   assert.match(main, /drawOpening\(now\);\s*requestAnimationFrame\(frame\);/);
   assert.match(main, /remasteredButton\.disabled = mode\.loading/);
   assert.match(main, /setAttribute\('aria-busy', String\(mode\.loading\)\)/);
   const styles = readFileSync(new URL('../web/presentation.css', import.meta.url), 'utf8');
+  assert.match(styles, /#repo-link\s*\{[^}]*position:\s*absolute[^}]*z-index:\s*1201/s,
+    'repository link is pinned into the footer corner above fullscreen menus');
+  assert.match(styles, /button\[data-icon\]::before/);
   assert.match(styles, /#remastered-toggle\[aria-busy='true'\]::after/);
   assert.match(styles, /@keyframes remaster-loading-spin/);
   assert.match(styles, /prefers-reduced-motion:\s*reduce/);

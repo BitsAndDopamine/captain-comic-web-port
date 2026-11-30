@@ -4,8 +4,8 @@ Open user requests and verification work for Original and Remastered. Forest bou
 
 ## Requested features and fixes
 
-- [ ] **Bird colour/bank mapping:** red and blue bird assignments appear switched between Original and Remastered. Trace the original direction/color banks, correct the mapping, and add a regression test for both modes.
-- [ ] **Door layering and alignment:** doors do not line up perfectly with their frames, especially round doors. Measure the round and rectangular portals, align the leaf/opening, and draw the door behind its foreground frame without changing interaction coordinates or timing.
+- [x] **Bird colour/bank mapping:** corrected the Remastered red/blue assignment and covered both banks with regression tests.
+- [x] **Door layering and alignment:** painted apertures and panel clipping keep frame/floor art visible; measured arrival floors are covered by collision regressions.
 - [x] **Debug tools panel:** added a square-cornered, game-styled `Debug tools` control with inventory checkboxes, fireball capacity/energy controls, a clear-shots button and jump buttons for all 36 world doors. Debug actions mark the run as practice and do not change Original-mode rules.
 
 ## Gameplay and compatibility verification
@@ -18,4 +18,4 @@ Open user requests and verification work for Original and Remastered. Forest bou
 ## Art and asset maintenance
 
 - [ ] After the user's manual Forest master edits, re-export and check the correct `FOREST_{0,1,2}_painted_panels.png` source, overlap joins, scene-image identity, collision and mapped fall pits. Never edit generated `web/assets/remastered/scenes/*` or anything in `game files/`.
-- [ ] Back up the complete ignored `local-art/` tree outside the repository. Generated paintings and masters are not repeatable and are not stored in Git; existing per-feature backups are not a complete backup.
+- [x] Back up the complete ignored `local-art/` tree outside the repository. The user confirmed a complete external backup before local duplicate/obsolete files were removed; active masters remain ignored and available to the exporter.

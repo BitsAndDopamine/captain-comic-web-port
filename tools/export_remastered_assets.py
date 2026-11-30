@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Comic actors, cassette interface, tile fallback and whole-scene Forest paintings.
+"""Comic actors, cassette interface, tile fallback and complete painted-area scenes.
 
 Only explicitly scoped local masters are used, not earlier rejected experiments.
 Original files/data stay untouched. Export never calls an image service.
 """
-import argparse
 import json
 from collections import deque
 from pathlib import Path
@@ -21,24 +20,14 @@ import remastered_screens
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'web/assets'
 OUT = ASSETS / 'remastered'
-ART = ROOT / 'local-art/remastered'
 SCALE = 4
 AREAS = ['LAKE', 'FOREST', 'SPACE', 'BASE', 'CAVE', 'SHED', 'CASTLE', 'COMP']
-TERRAIN_COLUMNS = 8
-TERRAIN_CELL = 128
 COLORS = np.array([
     (12, 22, 25), (32, 63, 80), (66, 115, 91), (49, 137, 144),
     (168, 64, 33), (128, 76, 84), (136, 99, 57), (191, 184, 157),
     (59, 69, 68), (92, 144, 163), (153, 185, 129), (144, 229, 214),
     (242, 137, 63), (202, 139, 117), (246, 216, 143), (238, 232, 203),
 ], dtype=np.float32)
-GROUPS = {
-    'player': {'names': ['PLAYER'], 'cols': 5, 'cell': [192, 256], 'factor': 6},
-    'enemies_a': {'names': ['BALL', 'BEE', 'BIRD', 'BIRD2', 'BUG', 'CUBE', 'FB'], 'cols': 6, 'cell': [128, 128], 'factor': 6},
-    'enemies_b': {'names': ['FROG', 'GLOBE', 'ROCK', 'SAUCER', 'STAR1', 'STAR2', 'STAR3'], 'cols': 6, 'cell': [128, 128], 'factor': 6},
-    'items': {'names': ['ITEMS'], 'cols': 8, 'cell': [128, 128], 'factor': 6},
-    'effects': {'names': ['PLAYER_DEATH', 'TELEPORT', 'WAND_SHIFT', 'ENEMY_EFFECTS', 'FIREBALL'], 'cols': 12, 'cell': [96, 160], 'factor': 4},
-}
 
 
 def read_rgba(path):
@@ -127,70 +116,6 @@ def fit_painting(original, painted):
     return target
 
 
-def guide_layout(sprites):
-    layouts = {}
-    for group, config in GROUPS.items():
-        cols, (cw, ch), factor = config['cols'], config['cell'], config['factor']
-        cells = []
-        if len(config['names']) == 1:
-            name = config['names'][0]
-            cells = [(name, n, n % cols, n // cols) for n in range(sprites[name]['frames'])]
-        else:
-            for row, name in enumerate(config['names']):
-                info = sprites[name]
-                cells += [(name, n, n, row) for n in range(info['frames'])]
-        rows = max(row for _, _, _, row in cells) + 1
-        canvas = np.full((rows * ch, cols * cw, 4), 255, np.uint8)
-        rects = []
-        for name, frame, col, row in cells:
-            info = sprites[name]
-            data = read_rgba(ROOT / 'web' / info['sheet'])[:, frame * info['w']:(frame + 1) * info['w']]
-            data = np.kron(data, np.ones((factor, factor, 1), dtype=np.uint8))
-            x = col * cw + (cw - data.shape[1]) // 2
-            y = row * ch + (ch - data.shape[0]) // 2
-            rgb = data[:, :, :3].astype(np.float32) * (data[:, :, 3:4] / 255) + 255 * (1 - data[:, :, 3:4] / 255)
-            canvas[y:y + data.shape[0], x:x + data.shape[1], :3] = rgb.astype(np.uint8)
-            rects.append({'name': name, 'frame': frame, 'rect': [x, y, data.shape[1], data.shape[0]],
-                          'cell': [col * cw, row * ch, cw, ch]})
-        layouts[group] = {'width': canvas.shape[1], 'height': canvas.shape[0], 'frames': rects}
-        ART.mkdir(parents=True, exist_ok=True)
-        Image.fromarray(canvas).save(ART / f'{group}_guide.png')
-    (ART / 'layout.json').write_text(json.dumps(layouts, indent=2) + '\n')
-    return layouts
-
-
-def painted_frames(layouts):
-    frames = {}
-    for group, layout in layouts.items():
-        path = ART / f'{group}_painted.png'
-        if not path.exists():
-            continue
-        atlas = resample(read_rgba(path), layout['width'], layout['height']).astype(np.uint8)
-        for cell in layout['frames']:
-            x, y, w, h = cell['cell']
-            frames[cell['name'], cell['frame']] = atlas[y:y + h, x:x + w]
-    return frames
-
-
-def terrain_guides():
-    directory = ART / 'terrain'; directory.mkdir(parents=True, exist_ok=True)
-    layout = {}
-    for area in AREAS:
-        info = json.loads((ASSETS / 'tiles' / f'{area}.json').read_text())
-        source = read_rgba(ASSETS / 'tiles' / f'{area}.png')
-        rows = (info['tileCount'] + TERRAIN_COLUMNS - 1) // TERRAIN_COLUMNS
-        guide = np.zeros((rows * TERRAIN_CELL, TERRAIN_COLUMNS * TERRAIN_CELL, 4), np.uint8)
-        guide[:, :, 3] = 255
-        for tile in range(info['tileCount']):
-            sx, sy = tile % info['cols'] * 16, tile // info['cols'] * 16
-            x, y = tile % TERRAIN_COLUMNS * TERRAIN_CELL, tile // TERRAIN_COLUMNS * TERRAIN_CELL
-            guide[y:y + TERRAIN_CELL, x:x + TERRAIN_CELL] = np.kron(source[sy:sy + 16, sx:sx + 16], np.ones((8, 8, 1), np.uint8))
-        Image.fromarray(guide).save(directory / f'{area}_guide.png')
-        layout[area] = {'columns': TERRAIN_COLUMNS, 'rows': rows, 'tiles': info['tileCount'], 'cell': TERRAIN_CELL}
-    (directory / 'layout.json').write_text(json.dumps(layout, indent=2) + '\n')
-    return layout
-
-
 def terrain_frame(original):
     return comic_frame(original)
 
@@ -266,13 +191,8 @@ def legend_overlays(target, original, sprites, sheets):
     return len(occupied)
 
 
-def main(guides_only=False):
+def main():
     sprites = json.loads((ASSETS / 'sprites.json').read_text())
-    if guides_only:
-        guide_layout(sprites)
-        terrain_guides()
-        print(f'Remastered artwork guides -> {ART.relative_to(ROOT)}')
-        return
     terrain_layout = {}
     for area in AREAS:
         info = json.loads((ASSETS / 'tiles' / f'{area}.json').read_text())
@@ -374,6 +294,4 @@ def main(guides_only=False):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--guides-only', action='store_true')
-    main(parser.parse_args().guides_only)
+    main()

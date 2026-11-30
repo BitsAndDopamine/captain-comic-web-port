@@ -10,7 +10,7 @@ A native browser port of **The Adventures of Captain Comic**, Episode I:
 *Planet of Death*, originally created by **Michael A. Denio**.
 
 The game runs in vanilla JavaScript using Canvas and Web Audio-**not a DOS
-emulator**. It has a full screen mode and you can toggle buttons to play on touch screens. You can test or cheat using [url parameters](/docs/testing_urls.md). 
+emulator**. It has a full screen mode and you can toggle buttons to play on touch screens. You can test or cheat using [URL parameters](docs/testing_urls.md).
 
 **This is a source-only repository for the port, not a distribution of the DOS
 game.** Original game files and generated assets are not included. You can supply
@@ -96,34 +96,23 @@ interpolation for moving actors and the camera. Gameplay speed, collisions, DOS
 clocks, audio and animation-sequence timing remain unchanged. See
 [Frame presentation](docs/animation_modes.md).
 
-**Remastered** gives the game a 1980s illustrated comic treatment. All three Forest
-strips now use **complete painted scenes** with coherent trees and castles,
-with separate art-matched collision surfaces. Original mode keeps the DOS map and
-collisions unchanged. Actors, pickups and animated doors
-remain separate. Other areas retain the 517-tile fallback; all 27 sprite sheets /
-163 frames have 4× art. The cassette-futurist HUD keeps the original icon-led
-layout without added text labels. Shared actor/HUD artwork keeps meters and icons
-identical. Simulation timing stays unchanged; painted Forest geometry is an
-optional adaptation and uses the practice scoreboard. No local background
-warping is applied. [Art-first collision details](docs/art_first_collisions.md).
-The same button restores Original graphics and collisions. An original-derived fallback is
-reproducible from your original assets; the illustrated Forest prototype below
-uses separately kept local masters, not the earlier rejected artwork.
-See [Remastered mode](docs/remastered.md).
+**Remastered** gives all eight areas—three strips each—a 1980s illustrated treatment
+using complete painted scenes and separately measured collision. Original mode keeps
+the DOS maps, collisions and rendering unchanged. Actors, pickups and animated doors
+remain separate; all 27 sprite sheets / 163 frames have 4× art. The cassette-futurist
+HUD retains the original icon-led layout without added labels. Simulation timing stays
+unchanged; painted collision uses the practice scoreboard. See [Remastered mode](docs/remastered.md)
+and [art-first collision details](docs/art_first_collisions.md).
 
-The current art prototype recreates the **player and Forest's three strips** in
-the supplied cover's illustrated style: natural heroic proportions, chrome visor,
-blue armor, red sleeves and yellow gloves, plus organic birds, pickups and scenery.
-It does not preserve the upscaler's distorted shapes. The other areas' unique
-scenery and the cassette HUD are unchanged. Shared hero/bird/tile masters naturally
-carry over wherever reused. [Exact art-generation prompts](docs/art_prompts_forest_cover.md)
-are documented; keep the ignored `local-art/remastered/forest_cover/` masters to
-reproduce these illustrations rather than the original-derived fallback.
-The whole-scene Forest art additionally needs the three ignored
-`local-art/remastered/forest_scene/FOREST_{0,1,2}_painted_panels.png` masters.
-[The pilot prompt](docs/art_prompts_forest_scene.md) and
-[continuation prompts/assembly notes](docs/art_prompts_forest_continuation.md) are
-saved; back up the actual paintings separately. Other areas are not repainted yet.
+The exporter uses the current ignored masters in `local-art/remastered/`: the scoped
+`forest_cover` artwork and each area's `*_scene/*_painted_panels.png` files. These
+active masters are needed to reproduce the complete illustrated pack; generated
+guides and output assets can be rebuilt by the scripts. The redundant local backups,
+previews and superseded experiments have been removed. The complete folder was backed
+up externally before cleanup. Exact art inputs and prompts are documented in
+[the current Forest v3 art record](docs/art_prompts_forest_v3.md),
+[the continuation prompt record](docs/art_prompts_forest_continuation.md), the
+[cover-art prompts](docs/art_prompts_forest_cover.md), and the per-area art documents.
 
 At the initial notice, press **K** (or **Keyboard (K)**) to change keyboard
 definitions, or **J** (or **Controller (J)**) to set up a USB/Bluetooth controller.
@@ -462,8 +451,8 @@ MSB of each byte = leftmost pixel).
      no direct word references to their DS-relative addresses were found in the main
      code. The actual player drawing routine at `0x0ec6` reads ten 320-byte frames
      from `DS:0x75c0` (image `0x09d00`). Death, teleport and item graphics are embedded
-     too. The former screenshot extraction (`tools/extract_player.py` and
-     `tools/player_src.png`) is kept for historical reference but is no longer used.
+      too. Player art is extracted from the decompressed executable by the regular
+      asset exporter; screenshot-based extraction is not part of the current pipeline.
 - **Palette.** The EXE uses BIOS mode 0Dh's 200-line RGBI mapping and changes three
   palette registers for title/story/ending reveals. Its steady output matches the
   canonical sixteen colors used in both exporters and `rendered/`. Do not apply

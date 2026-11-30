@@ -92,20 +92,20 @@ export class DebugTools {
       <div class="debug-tools-panel">
         <div class="debug-tools-heading">
           <h2 id="debug-tools-title">Debug tools</h2>
-          <button id="debug-tools-close" type="button">Close</button>
+          <button id="debug-tools-close" type="button" data-icon="×">Close</button>
         </div>
         <p id="debug-tools-help">Testing controls change this run only and mark it as practice. Grants add no points or lives; all three treasures preview the ending. Use Fireballs below to set capacity and energy.</p>
         <fieldset class="debug-inventory">
           <legend>Inventory</legend>
           <div id="debug-inventory-items" class="debug-item-grid"></div>
-          <button id="debug-clear-inventory" type="button">Clear inventory</button>
+          <button id="debug-clear-inventory" type="button" data-icon="✕">Clear inventory</button>
         </fieldset>
         <fieldset class="debug-fireballs">
           <legend>Fireballs</legend>
           <div class="debug-resource-grid">
             <label for="debug-fireball-capacity">Capacity (Colas)<select id="debug-fireball-capacity"></select></label>
             <label for="debug-fireball-energy">Weapon energy<select id="debug-fireball-energy"></select></label>
-            <button id="debug-clear-fireballs" type="button">Clear active shots</button>
+            <button id="debug-clear-fireballs" type="button" data-icon="✕">Clear active shots</button>
           </div>
           <p>Capacity and energy are independent; setting them grants no pickup points. Corkscrew changes projectile motion. Shield energy is separate.</p>
         </fieldset>
@@ -204,7 +204,7 @@ export class DebugTools {
       const summary = document.createElement('summary'); summary.textContent = `${group.area} (${group.doors.length})`;
       const buttons = document.createElement('div'); buttons.className = 'debug-door-buttons';
       for (const door of group.doors) {
-        const button = document.createElement('button'); button.type = 'button';
+        const button = document.createElement('button'); button.type = 'button'; button.dataset.icon = '▣';
         button.textContent = `${door.id} → ${door.target}`;
         button.setAttribute('aria-label', `Jump to ${door.id}, leads to ${door.target}`);
         button.addEventListener('click', () => {

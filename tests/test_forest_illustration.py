@@ -9,7 +9,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from forest_illustration import remove_matte, connected_figures, clear_key_hole
+from forest_illustration import remove_matte, connected_figures
 from remastered_comic import comic_frame
 
 
@@ -31,15 +31,6 @@ class IllustrationPreparationTests(unittest.TestCase):
         figures = connected_figures(image, 2)
         self.assertEqual([f.shape[1] for f in figures], [56, 60])
         self.assertTrue(all(f.shape[0] == 56 for f in figures))
-
-    def test_key_bow_hole_is_transparent_instead_of_a_white_disc(self):
-        image = np.full((64, 64, 4), 255, np.uint8)
-        image[8:56, 8:56, :3] = [220, 160, 40]
-        image[20:44, 20:44, :3] = 255
-        key = clear_key_hole(remove_matte(image))
-        self.assertEqual(int(key[30, 30, 3]), 0)
-        self.assertEqual(int(key[10, 10, 3]), 255)
-
 
 class ForestArtPackTests(unittest.TestCase):
     @classmethod

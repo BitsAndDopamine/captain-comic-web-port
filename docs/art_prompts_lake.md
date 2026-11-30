@@ -1,16 +1,16 @@
 # Lake level: painted scenes, collision and enemies
 
 Second painted area after Forest, using the same art-first pipeline
-(`tools/remastered_scenes.py`, `tools/painted_collision.py`, manifest v7 scenes with
-`collision`; runs on painted scenes use the practice score board, Original mode is
-untouched). Back up `local-art/`; it is git-ignored and generation is not deterministic.
+(`tools/remastered_scenes.py`, `tools/painted_collision.py`, version-8 scene manifest;
+painted runs use the practice score board, Original mode is untouched). Active masters
+are ignored by Git; the owner has a complete external backup.
 
 ## Paintings
 
 Guides come from `python3 tools/remastered_scenes.py LAKE` (stacked 768x160 windows at
 x=0/640/1280, as for Forest). Inputs for each strip: `lake_scene/LAKE_{n}_panels_guide.png`,
-then `forest_scene/FOREST_0_painted_panels_v3.png` as the style reference. Outputs
-`lake_scene/LAKE_{n}_painted_panels.png` (1586x992; copies in `backups/lake_v1/`).
+then `forest_scene/FOREST_0_painted_panels.png` as the style reference. Outputs the active
+`lake_scene/LAKE_{n}_painted_panels.png` masters (1586x992).
 All three used the tool-selected **`openai/gpt-image-2.6-flare`**.
 
 | Strip | Job | SHA-256 |

@@ -639,7 +639,6 @@ async function main() {
   const textPanel = document.getElementById('startup-text');
   const textCopy = document.getElementById('startup-copy');
   const hint = document.getElementById('game-hint-copy');
-  const repoLink = document.getElementById('repo-link');
   const continueButton = document.getElementById('continue');
   const soundButton = document.getElementById('sound-toggle');
   const pauseButton = document.getElementById('pause');
@@ -773,7 +772,6 @@ async function main() {
     syncMenu();
     const isScores = menu.mode === 'scores' || menu.mode === 'name';
     const text = startup.text;
-    repoLink.hidden = !startup.active || isScores || inputSetup.active || debugTools.active || menu.mode === 'paused';
     textPanel.hidden = isScores || inputSetup.active || debugTools.active || !text;
     if (text && textCopy.textContent !== text) textCopy.textContent = text;
     hint.textContent = isScores ? (menu.mode === 'name' ? 'Enter a name to record your score' : 'Top ten · stored locally in this browser')
@@ -879,6 +877,7 @@ async function main() {
   // Mouse/touch users can reach the same startup menus without a physical K/J key.
   const setupButtons = ['keyboard', 'gamepad'].map(mode => {
     const button = document.createElement('button'); button.type = 'button'; button.id = `${mode}-setup`;
+    button.dataset.icon = mode === 'keyboard' ? '⌨' : '●';
     button.textContent = mode === 'keyboard' ? 'Keyboard (K)' : 'Controller (J)';
     button.addEventListener('click', () => inputSetup.open(mode));
     document.querySelector('footer').append(button); return button;

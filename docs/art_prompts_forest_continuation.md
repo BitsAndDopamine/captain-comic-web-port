@@ -1,12 +1,9 @@
-# Painted Forest strips 1–2: exact continuation record
+# Painted Forest strips 1–2: generation record
 
-The prompts and original generation record below are unchanged. The CURRENT
-[art-first policy](art_first_collisions.md) preserves assembled painting pixels
-and adapts Remastered collision geometry instead. All local deformation passes
-below are historical and inactive. A previous, now-superseded
-[alignment/overlay correction](forest_scene_alignment.md) supersedes the original
-limestone-strip and copied-wall preparation described in this historical record.
-No new paintings were generated for that correction.
+This records the accepted strip-1/2 artwork and prompt history. The current
+[art-first policy](art_first_collisions.md) preserves the assembled painting pixels
+and adapts Remastered collision geometry instead; the old local deformation steps
+described below are not part of the current pipeline.
 
 The user approved the first whole-scene Forest strip and requested the remaining
 Forest level. These two requests extend that approach to **Forest strips 1 and
@@ -73,27 +70,16 @@ This is a platforming scene with fenced grass, flat cut tree stumps and tall dea
   The output resolution includes offline resampling; it is not a claim of 8192
   native generated pixels. Overlap joins avoid trunks where possible.
 - Strip 1 panel joins: x=665,1371.75. Strip 2: x=671.75,1383.75.
-- New strips' first 16 logical pixels blend a reflected continuation of the
-  previous fence/sky/grass edge into the new painting. The border columns match
-  exactly. Strip 0 is never rewritten with new artwork or changed by this step.
-- Bottom-connected sky cells in the last three logical rows are cleared back to
-  painted navy sky. This keeps pits open while preserving floating branch cells
-  and the original non-solid wall backdrop. Stars do not count as ground.
-- The long background wall must not gain a false grassy floor. Where the original
-  bottom cells are decorative wall 44, the local painting's masonry continues
-  down to the bottom. Raised stone treads 81/84 use their own strip's coordinates,
-  not the pilot's. New tread material is sampled from strip 1's painted limestone
-  at logical x=900..929,y=97..104; it is not an independently generated tile.
-- Strip-2 painted doorway interiors were measured at `(1280.25,106.75)` through
-  `(1303.25,141.25)`, and `(1917.5,96.25)` through `(1939.75,126.75)` in the assembled
-  painting. The complete nearby surrounds are locally registered to the original
-  32×32 door rectangles, rather than cutting a misaligned black hole through a
-  frame. Moving panels/shutters remain separate; other scenery is undisturbed.
-- All original assets, collisions, world records, actors, pickups, timing and
-  other areas stay unchanged. Minor decorative silhouette drift is still possible;
-  this is not a full-playthrough parity or physical-controller validation claim.
-- Manifest schema stays version 6; it now registers all three available Forest
-  scenes. Each missing local master independently uses the existing tile fallback.
-- Masters, previews and source art remain ignored. Backups and prompt copies are
-  kept under `local-art/remastered/backups/forest_scene_v2/`; also back them up off
-  this machine. Export never calls an image service.
+- Scene panels are cropped using `MASTER_LAYOUTS`, resampled into the fixed world
+  coordinates and joined in their overlap. Exported scene pixels remain identical
+  to the assembled master; no registration, edge repair or collision-shaped edit
+  changes the artwork.
+- Collision is measured separately from each assembled image and validated with
+  the area-wide painted-scene tests. Original maps, actors, pickups and timings stay
+  unchanged; painted Remastered runs use the practice scoreboard.
+- The current version-8 manifest registers all 24 painted scenes. Each missing
+  local master independently uses the original-derived tile fallback.
+- Active masters remain ignored. Redundant local backups/previews were removed
+  after the owner confirmed a complete external folder backup. Regenerate actor-free
+  guides with `python3 tools/remastered_scenes.py AREA`; export never calls an image
+  service.

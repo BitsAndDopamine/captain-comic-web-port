@@ -1,15 +1,16 @@
 # CAVE (magenta cavern): painted scenes, collision and enemies
 
-Fifth painted area after Forest, Lake, Space and BASE, same art-first pipeline (`tools/remastered_scenes.py`,
-`tools/painted_collision.py`, manifest v7 scenes with `collision`; painted runs use the practice score board, Original
-mode is untouched). Back up `local-art/`; it is git-ignored and generation is not deterministic.
+Fifth painted area after Forest, Lake, Space and BASE, same art-first pipeline
+(`tools/remastered_scenes.py`, `tools/painted_collision.py`, version-8 scene manifest).
+Painted runs use the practice score board; Original mode is untouched. Active masters
+are ignored by Git; the owner has a complete external backup.
 
 ## Paintings
 
 `python3 tools/remastered_scenes.py CAVE` writes the stacked 768x160 guides (x=0/640/1280) to
 `local-art/remastered/cave_scene/CAVE_{n}_panels_guide.png`. Inputs per strip: the guide, then
-`forest_scene/FOREST_0_painted_panels_v3.png` as style reference. Outputs `cave_scene/CAVE_{n}_painted_panels.png`
-(1586x992; copies and guides in `backups/cave_v1/`), all with the tool-selected **`openai/gpt-image-2.6-flare`**.
+`forest_scene/FOREST_0_painted_panels.png` as style reference. Outputs `cave_scene/CAVE_{n}_painted_panels.png`
+(1586x992), all with the tool-selected **`openai/gpt-image-2.6-flare`**.
 `CAVE_LAYOUTS` splits the panels at exact thirds. An earlier attempt failed only because image credits had run out.
 
 | Strip | Job | SHA-256 |
@@ -49,7 +50,7 @@ Tests: `tests/test_cave_area.py` (material, no door measuring, open slots and so
 Own illustrations in the same style as the other enemies: input 1 is the original sprite on white
 (`forest_cover/original_frog_white.png`, `original_bee_white.png`, three 16x16 frames each at 16x), input 2 is
 `forest_cover/bird_actions.png` for style. Outputs `forest_cover/frog_actions.png` and `bee_actions.png` (three equal cells
-on white; copies in `backups/cave_v1/`), tool-selected `openai/gpt-image-2.6-flare`.
+on white), tool-selected `openai/gpt-image-2.6-flare`.
 `ForestIllustration.load_cave_enemies` crops each sheet with one shared box (the body stays in place) and registers 64x64
 frames. FROG has one bank. BEE is drawn facing LEFT (bank 0, as the original); bank +3 (right) is its exact mirror. BEE is
 shared by Cave, Shed and Castle, so those areas get it too.

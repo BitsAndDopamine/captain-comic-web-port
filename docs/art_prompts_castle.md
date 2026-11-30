@@ -1,8 +1,9 @@
 # CASTLE (night castle halls): painted scenes, collision and enemies
 
-Seventh painted area after Forest, Lake, Space, BASE, CAVE and SHED, same art-first pipeline
-(`tools/remastered_scenes.py`, `tools/painted_collision.py`, manifest v7 scenes with `collision`; painted runs use the
-practice score board, Original mode is untouched). Back up `local-art/`; it is git-ignored and generation is not deterministic.
+Seventh painted area after Forest, Lake, Space, BASE, CAVE and SHED, same art-first
+pipeline (`tools/remastered_scenes.py`, `tools/painted_collision.py`, version-8 scene
+manifest). Painted runs use the practice score board; Original mode is untouched.
+Active masters are ignored by Git; the owner has a complete external backup.
 
 ## What CASTLE is
 
@@ -17,8 +18,8 @@ the existing darkness guard hides terrain only, never collision or sprites, and 
 
 `python3 tools/remastered_scenes.py CASTLE` writes the stacked guides (x=0/640/1280) to
 `local-art/remastered/castle_scene/CASTLE_{n}_panels_guide.png`. **Pits are drawn pure black in the guide only**
-(`VOID_PITS`). Inputs per strip: the guide, then `forest_scene/FOREST_0_painted_panels_v3.png` as style reference. Outputs
-`castle_scene/CASTLE_{n}_painted_panels.png` (1586x992; copies and guides in `backups/castle_v1/`), all with the tool-selected
+(`VOID_PITS`). Inputs per strip: the guide, then `forest_scene/FOREST_0_painted_panels.png` as style reference. Outputs
+the active `castle_scene/CASTLE_{n}_painted_panels.png` masters (1586x992), all with the tool-selected
 **`openai/gpt-image-2.6-flare`**. `CASTLE_LAYOUTS` splits the panels at exact thirds.
 
 | Strip | Job | SHA-256 |

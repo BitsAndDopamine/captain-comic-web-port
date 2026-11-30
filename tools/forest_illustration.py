@@ -119,32 +119,6 @@ def connected_figures(array, count):
     return figures
 
 
-def trim(array):
-    yy, xx = np.where(array[:, :, 3] > 16)
-    if not len(xx):
-        return array[:1, :1]
-    return array[yy.min():yy.max() + 1, xx.min():xx.max() + 1]
-
-
-def clear_key_hole(array):
-    candidate = (array[:, :, :3].min(axis=2) > 244) & (array[:, :, 3] > 32)
-    seen = np.zeros(candidate.shape, bool); groups = []
-    for y, x in zip(*np.where(candidate)):
-        if seen[y, x]: continue
-        seen[y, x] = True; queue = deque([(y, x)]); points = []
-        while queue:
-            yy, xx = queue.popleft(); points.append((yy, xx))
-            for ny, nx in ((yy - 1, xx), (yy + 1, xx), (yy, xx - 1), (yy, xx + 1)):
-                if 0 <= ny < candidate.shape[0] and 0 <= nx < candidate.shape[1] and candidate[ny, nx] and not seen[ny, nx]:
-                    seen[ny, nx] = True; queue.append((ny, nx))
-        groups.append(points)
-    if groups:
-        points = max(groups, key=len)
-        if len(points) > 64:
-            yy, xx = np.array(points).T; array[yy, xx] = 0
-    return array
-
-
 def sprite_key(array):
     return array.shape[:2], array.tobytes()
 
@@ -309,18 +283,7 @@ class ForestIllustration:
 
     def load_items(self):
         if forest_items.available():
-            self.load_illustrated_items(); return
-        path = ART / 'pickups.png'
-        if not path.exists(): return
-        atlas = resize_rgba(read_rgba(path), 768, 256, self.resample)
-        for col, index in enumerate((8, 1, 14)):
-            item = remove_matte(atlas[:, col * 256:(col + 1) * 256])
-            crop = trim(clear_key_hole(item) if index == 1 else item)
-            factor = min(54 / crop.shape[1], 56 / crop.shape[0]); width, height = max(1, round(crop.shape[1] * factor)), max(1, round(crop.shape[0] * factor))
-            frame = np.zeros((64, 64, 4), np.uint8)
-            frame[(64 - height) // 2:(64 - height) // 2 + height, (64 - width) // 2:(64 - width) // 2 + width] = resize_rgba(crop, width, height, self.resample)
-            self.register('ITEMS', index, frame); self.register('ITEMS', index + 16, frame.copy())
-        self.available.append('pickups')
+            self.load_illustrated_items()
 
     def load_illustrated_items(self):
         """All ten collectibles, plus the capacity icons (digit + the shared fireball)."""

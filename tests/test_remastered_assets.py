@@ -91,6 +91,10 @@ class RemasteredAssetsTests(unittest.TestCase):
             with Image.open(ROOT / f'web/assets/remastered/tiles/{area}.png') as image:
                 self.assertTrue(np.all(np.array(image)[:, :, 3] == 255), area + ' tile zero/background must stay opaque')
 
+    def test_obsolete_backgrounds_and_player_atlas_are_not_shipped(self):
+        self.assertFalse((ROOT / 'web/assets/remastered/backgrounds').exists())
+        self.assertFalse((ROOT / 'web/assets/remastered/sprites/PLAYER_old.png').exists())
+
     def test_redesigned_hud_keeps_logical_dimensions_and_each_state_distinct(self):
         self.assertEqual(console_hud().shape, (800, 1280, 4))
         self.assertEqual(score_screen().shape, (800, 1280, 4))

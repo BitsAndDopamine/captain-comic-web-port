@@ -2,7 +2,7 @@
 
 Implemented in `web/src/enemies.js`, from unpacked image `0x1ac0..0x2003`.
 `main.js` runs this once per ~18.2065 Hz DOS tick, before moving/test-hitting
-fireballs. The old hand-placed `spawns.js` is no longer imported.
+fireballs. Spawn scheduling and movement share the original dynamic enemy records.
 
 ## Runtime records
 

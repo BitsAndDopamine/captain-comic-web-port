@@ -4,10 +4,10 @@ Date: **2026-11-27**. Scope: the player and the first area, **Forest strips 0–
 These are the exact prompts used for the current illustrated pass, not the
 earlier rejected panorama or automatic-upscaling experiments.
 
-Image tool/model reported for the first five requests: **`openai/gpt-image-2.6-sunburst`**.
-The later bark correction (request 6) reported **`openai/gpt-image-2.6-flare`**.
-No model override was requested. Generations are separate from the local Python
-asset export; exporting assets does not contact an image service.
+These records cover current Forest fallback tiles, birds, trunk bark, player and
+item masters. The listed jobs used tool-selected image models with no override.
+Generations are separate from local Python asset export; exporting never contacts
+an image service. Superseded initial hero/pickup versions are omitted from this guide.
 
 ## Art direction and reference
 
@@ -27,17 +27,7 @@ Source URL: <https://upload.wikimedia.org/wikipedia/en/6/6c/Captain_Comic_II_Fra
 The cover and generated image files are ignored local artwork. This document
 records the prompts; it does not grant redistribution rights to the reference or
 original game assets. Generative reruns are not guaranteed to be pixel-identical.
-Keep the actual local masters to reproduce this installation's artwork exactly.
-
-## 1. Player design master
-
-- Input: `local-art/remastered/forest_cover/cover_reference.jpg`
-- Output: `local-art/remastered/forest_cover/hero_master.png`
-- Job: `image_21e385e9f001oNo5zSO6K37jRh`
-
-```text
-Create a NEW artistic reinterpretation of Captain Comic, based on the hero design and late-1980s cover illustration style in the reference. This is a production character MASTER for a side-scrolling game, not a cover reproduction. Isolate ONE full-body superhero facing RIGHT in a neutral ready stance, clear near-side profile/three-quarter side view, entire figure visible. Natural heroic comic anatomy: broad shoulders, strong but believable arms, torso and legs, six-to-seven-head-tall adult proportions, NOT a toy, NOT a squat pixel character, no deformed limbs or oversized ear. Rounded BLUE helmet with a broad CHROME MIRRORED visor covering the face; no exposed face, no pink circle/ear. Blue fitted chest armor and blue legs, glossy RED sleeves/upper arms and red boot accents, YELLOW gloves and small yellow lightning chest emblem. Bold controlled comic inks with rich smooth airbrushed/cel shading and confident specular highlights like the reference, not photorealistic, not flat vector and not pixel art or a pixel upscale. Keep the outfit faithful to the supplied cover. Plain WHITE background, no captions, no logo, no extra characters, no scenery, no cast shadow. Leave clean margins. Full standing body with feet near a common ground baseline, arms in a relaxed slightly forward battle-ready position.
-```
+The owner has a complete external backup of the current master folder.
 
 ## 2. Forest scenery sprites
 
@@ -62,30 +52,6 @@ Create NEW high-resolution illustrated sprite art for Captain Comic's first FORE
 
 ```text
 Create a production sprite strip of THREE animation poses of the SAME red cartoon bird enemy for Captain Comic's forest level. Late-1980s illustrated comic shading like the supplied cover: bold clean ink outlines, saturated red feathers, yellow/golden beak and feet, small white eye with clear black pupil, rich smooth shaded highlights. Organic bird, NOT a mechanical drone, not photorealistic, not pixel art. All three face RIGHT in strict readable side view, anatomically sensible and consistent: cell1 wings raised, cell2 wings level, cell3 wings down. Same head, beak, eye, body size, color placement and proportions in every cell; only wings and a slight tail response move. Each cell is square, three equal columns in one row, same body-center position and scale, generous pure WHITE spacing/background, no captions, no cell borders, no scenery, no ground shadow. No extra figures or unused poses. Intended to be mirrored for left-facing animation and recolored blue for the second bird type. Fresh illustrations, not enlarged pixel outlines.
-```
-
-## 4. Forest pickups
-
-- Input: `local-art/remastered/forest_cover/cover_reference.jpg`
-- Output: `local-art/remastered/forest_cover/pickups.png`
-- Job: `image_21e385ebb00132Az6CxWFV2dJ2`
-
-```text
-Create a production item-sprite strip for the FIRST forest level of Captain Comic: THREE isolated comic illustrations in equal square cells, one horizontal row. Use the rich late-1980s comic ink/airbrush shading and saturated blue/red/yellow/metallic colors of the reference, not pixel art or an upscale. Left cell: a recognizable BLUE energy-cola can, cylindrical and correctly proportioned, a simple red-and-ivory band but NO readable writing or brand text. Middle cell: a classic YELLOW/GOLD reusable door KEY, with a clear round bow, straight shank and two clean rectangular teeth, tilted slightly diagonally. Right cell: a golden/orange circular SHIELD ENERGY medallion/orb with a bold red four-way energy-cross emblem and a restrained warm glow. Fresh confident contours and highlights, no pixel stair-steps, misshapen circles or distorted silhouettes. Consistent top-left lighting. Pure WHITE background, each object centered inside its own cell with margins. Exactly THREE columns, no labels, no borders, no scenery, no shadows outside the items. These will be reused identically as world pickups and inventory icons.
-```
-
-## 5. Player animation atlas
-
-- Input 1: `local-art/remastered/forest_cover/hero_master.png` from request 1.
-- Input 2: `local-art/remastered/forest_cover/hero_pose_guide.png`
-- Output: `local-art/remastered/forest_cover/hero_actions.png`
-- Job: `image_21e3a99f9001uQ2Km2x7C64wQ3`
-
-The pose guide is drawn by `python3 tools/forest_illustration.py`. It specifies
-five equal 256×512 cells and anatomical anchors; it is not enlarged DOS artwork.
-
-```text
-Create the FINAL production PLAYER ANIMATION SPRITE ATLAS using image1 as the exact character design and image2 ONLY as a pose/framing guide. Five equal columns in ONE row, no rows beneath. Each cell is 256x512 in the guide (total1280x512). All five characters face RIGHT. In order: (1) neutral ready idle, (2) running contact stride, (3) running passing stride, (4) opposite running contact stride, (5) airborne with near arm raised and one leg extended. Same helmet/head size, body scale, face-covering chrome visor, blue torso/legs, glossy RED arms and boot accents, YELLOW gloves, yellow lightning chest emblem in EVERY frame. Adult heroic anatomy from image1, natural clean proportions and well-formed hands/limbs, smooth rich 1980s comic-cover shading and bold confident ink. Do not copy the crude body shapes of the pose guide; it only identifies motion and anchors. Do not trace pixel art or create an upscaled game sprite. Do not add extra limbs, equipment or characters. Keep head/torso size consistent across all poses; all contact feet share one baseline near the bottom, complete body and all limbs stay inside their own cell. Pure WHITE background with no shadows, no captions, no grid lines or separators. Exact five-column canvas aspect ratio from image2. Production animation art, not a poster or cover. We will mirror these five frames for left-facing versions.
 ```
 
 ## 6. Seamless trunk bark material
@@ -155,20 +121,19 @@ shared hero/bird assets naturally appear wherever the game already uses them.
 
 ## 7. Player redesign: 1980s spacesuit (CURRENT hero art)
 
-Supersedes the muscular cover-style hero of sections 1 and 5 (kept for history in
-`local-art/remastered/backups/hero_v1_muscular/`). User direction: closer to the
-original sprite, not muscular, 1980s spacesuit, keep the colours. The cover
+Supersedes the early broad-shouldered cover-style prototype. User direction: closer
+to the original sprite, not muscular, 1980s spacesuit, keep the colours. The cover
 reference is no longer used for the player.
 
-Installed as `forest_cover/hero_master.png` / `hero_actions.png` (copies of
-`hero_master_suit.png` / `hero_actions_suit.png`). Both models were tool-selected
-**`openai/gpt-image-2.6-flare`**. Generation is not deterministic; back these up.
+Installed once as `forest_cover/hero_master.png` and `forest_cover/hero_actions.png`.
+Both models were tool-selected **`openai/gpt-image-2.6-flare`**. Generation is
+nondeterministic; the owner has a complete external backup.
 
 ### 7a. Design master
 
 - Input: `forest_cover/original_player_white.png` (the 10 original frames, 6x, on white,
   made from `web/assets/sprites/PLAYER.png`).
-- Output: `forest_cover/hero_master_suit.png` (1216x1294), job `image_22373f4da001dkYFJDVgRXqgiT`,
+- Generated output: `hero_master_suit.png` (1216x1294), installed once as `hero_master.png`, job `image_22373f4da001dkYFJDVgRXqgiT`,
   SHA-256 `0b0fc0c249bffecfb4c8dfd7274442958f6555d8db489828cf6c7b198899d5aa`.
 
 ```text
@@ -177,8 +142,8 @@ Create a production character MASTER for a side-scrolling game: a redesigned CAP
 
 ### 7b. Animation atlas
 
-- Input 1: `hero_master_suit.png`; input 2: `hero_pose_guide.png` (unchanged).
-- Output: `forest_cover/hero_actions_suit.png` (1983x793), job `image_223743bf3001EvKCK3MO3b1Sl5`,
+- Input 1: `hero_master.png`; input 2: `hero_pose_guide.png` (unchanged).
+- Generated output: `hero_actions_suit.png` (1983x793), installed once as `hero_actions.png`, job `image_223743bf3001EvKCK3MO3b1Sl5`,
   SHA-256 `10a50a1286b02e29401b9bcde532d90012fde96586a6ab597fa61ed43eb0e7f9`.
 
 ```text
@@ -200,14 +165,14 @@ art may retain four logical pixels of overscan, but the live PLAYER draw is unif
 reduced in both dimensions and remains foot-anchored. The original art and logical sprite
 metadata are unchanged.
 
-- Inputs in order: `hero_master_suit.png` (costume/style), `original_player_white.png`
+- Inputs in order: `hero_master.png` (costume/style), `original_player_white.png`
   (original scale and gestures), `hero_pose_guide.png` (pose/cell guide only).
 - Output master: `hero_actions_proportions_v2.png` (1983x793), job
   `image_228b75897001tH2t1CE9SGvZ8e`, SHA-256
   `ad15feaace3c39c0e782d418948886ab8a51e4ed5d96c4728680f1fcd1892c40`.
 - Model: tool-selected `openai/gpt-image-2.6-flare`.
-- Installed as both `hero_actions.png` and `hero_actions_suit.png`; previous atlas copies
-  are backed up in `local-art/remastered/backups/hero_animation_v1/`.
+- Installed as the single canonical `hero_actions.png` master; superseded duplicate
+  local atlases were removed after the external backup was confirmed.
 - `test_forest_illustration.py` checks every pose remains full-height and centered, with
   source width no larger than 18 logical pixels; player-draw regressions verify uniform
   scaling and preserved aspect ratio. Left-facing poses remain exact software mirrors.
@@ -231,9 +196,9 @@ Exactly FIVE equal cells in ONE horizontal row, all facing right, same scale and
 
 ## 8. Collectibles, shield and fireball (CURRENT pickup art)
 
-Supersedes `pickups.png` (cola/key/shield only; backed up in
-`local-art/remastered/backups/items_v1/`). All ten collectibles, the shield and the
-fireball are illustrated, and **one shared source feeds every place they appear**
+Supersedes the older partial pickup atlas. The current `items_master.png` and
+`fireball_master.png` provide all ten collectibles, the shield and the fireball, and
+**one shared source feeds every place they appear**
 (`tools/forest_items.py`): world pickups and their alternate-bank twinkle, the
 inventory icons, the legend screen, the fireball projectile, the capacity counter
 (digit + the same fireball), and the HUD weapon and shield icons. The HUD shield is
@@ -243,8 +208,8 @@ size. Tests: `test_hud_shield_is_exactly_the_pickup_shield`,
 
 Both generations used the tool-selected **`openai/gpt-image-2.6-flare`**. Inputs were
 made from the original sprites on white (`original_items_white.png`, 10 icons 5x2;
-`original_fireball_white.png`, 2 frames) plus `hero_master_suit.png` for style.
-Generation is not deterministic; back up the masters.
+`original_fireball_white.png`, 2 frames) plus `hero_master.png` for style. Generation
+is not deterministic; the owner has an external backup of the current masters.
 
 | Output | Job | Size | SHA-256 |
 | --- | --- | --- | --- |

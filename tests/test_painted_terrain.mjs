@@ -179,20 +179,37 @@ test('every painted door can be reached on foot and is usable there', () => {
     const centre = door.x + door.w / 2, sill = door.sill ?? door.y + door.h, label = `${scene.area} strip ${scene.strip} door ${door.slot}`;
     let sides = 0;
     for (const side of [-1, 1]) {
-      let startX = null, ground = null;
+      let startX = null, ground = null, reachedPlayer = null;
       if (scene.area === 'FOREST') {   // stoops are climbed from the grass
         startX = Math.round(centre + side * 60); ground = terrain.support(startX, 12, 100, 160, 150);
         assert.notEqual(ground, null, `${label}: ground near the door`);
       } else {                         // piers and decks: walk along the platform the door stands on
         for (let d = 60; d >= 20 && startX === null; d -= 4) {
           const x = Math.round(centre + side * d);
-          let level = true;
-          for (let k = 0; k <= d; k += 4) {
-            const at = Math.round(centre + side * k) - 6, body = player(at, sill);
-            // The whole approach must be level floor and free of solid walls (a block mass beside the door is not a start).
-            if (terrain.support(at, 12, sill - .6, sill + .6, sill) === null || terrain.overlaps(body.x, body.y + body.h - 32, body.w, 32)) level = false;
+          if (scene.area === 'BASE') {
+            const surface = terrain.support(x - 6, 12, sill - 16, sill + 16, sill);
+            if (surface !== null) {
+              const body = player(x - 6, surface);
+              // Base platforms can have individually measured surface heights. Try the actual
+              // step logic from each nearby support instead of assuming a single flat approach.
+              if (!terrain.overlaps(body.x, body.y + body.h - 32, body.w, 32)) {
+                const attempt = walk(terrain, w, x, surface, side, centre);
+                if (Math.abs(attempt.x + attempt.w / 2 - centre) <= 6
+                  && Math.abs(attempt.y + attempt.h - sill) <= .6
+                  && doorAtPlayer(attempt, sprite, [{ ...door, painting: true }], true)) {
+                  startX = x; ground = surface; reachedPlayer = attempt;
+                }
+              }
+            }
+          } else {
+            let level = true;
+            for (let k = 0; k <= d; k += 4) {
+              const at = Math.round(centre + side * k) - 6, body = player(at, sill);
+              if (terrain.support(at, 12, sill - .6, sill + .6, sill) === null
+                || terrain.overlaps(body.x, body.y + body.h - 32, body.w, 32)) level = false;
+            }
+            if (level) { startX = x; ground = sill; }
           }
-          if (level) { startX = x; ground = sill; }
         }
         if (startX === null && terrain.rects.some(r => r[4] === 'stair' && Math.abs(r[0] + r[2] / 2 - centre) < 3)) {
           // A stoop (e.g. the rocket stairs) is climbed from the deck below it.
@@ -201,7 +218,7 @@ test('every painted door can be reached on foot and is usable there', () => {
         }
         if (startX === null) continue;
       }
-      const p = walk(terrain, w, startX, ground, side, centre); sides++;
+      const p = reachedPlayer ?? walk(terrain, w, startX, ground, side, centre); sides++;
       assert.ok(Math.abs(p.x + p.w / 2 - centre) <= 6, `${label}: walked to the door from the ${side < 0 ? 'left' : 'right'}`);
       assert.ok(Math.abs(p.y + p.h - sill) <= .6, `${label}: standing on the sill (${p.y + p.h} vs ${sill})`);
       assert.ok(doorAtPlayer(p, sprite, [{ ...door, painting: true }], true), `${label}: door usable from the ${side < 0 ? 'left' : 'right'}`);

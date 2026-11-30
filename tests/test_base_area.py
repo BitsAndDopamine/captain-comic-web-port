@@ -65,6 +65,11 @@ class DoorTests(unittest.TestCase):
         self.assertIsNotNone(door); self.assertGreaterEqual(door['door']['x'], 0)
         self.assertIsNone(PC.measure_door(paint(), {'slot': 2, 'x': 0, 'y': 0}, [], lake=True, double=True), 'no opening painted')
 
+        stairs = PC.measure_door(scene, {'slot': 2, 'x': 0, 'y': 0}, [[0, 80, 128, 80, 'ground']], double=True)['steps']
+        self.assertTrue(stairs, 'a high edge door gets approach steps')
+        self.assertTrue(all(x >= 0 and x + w <= 128 for x, _, w, _, _ in stairs),
+                        'edge-door steps stay inside the painted scene')
+
     def test_round_arch_aperture_mask_preserves_the_arched_frame(self):
         scene = paint()
         for py in range(32 * 4, 72 * 4):
@@ -117,6 +122,30 @@ class MassTests(unittest.TestCase):
         self.assertFalse(centre(plain, 10 * 16 + 8, 8 * 16 + 8), 'without the fill, the seam ends the rectangle early')
         self.assertTrue(centre(filled, 10 * 16 + 8, 8 * 16 + 8), 'the block under the seam is solid')
         self.assertFalse(centre(filled, 11 * 16 + 8, 8 * 16 + 8), 'open air beside the pillar stays open')
+
+
+class PaintedSurfaceTests(unittest.TestCase):
+    def test_base_and_castle_platform_tops_snap_to_a_dense_visible_surface(self):
+        material = np.zeros((160 * 4, 128 * 16 * 4), bool)
+        material[48 * 4:49 * 4, 16 * 4:144 * 4] = True
+        material[97 * 4:98 * 4, 16 * 4:176 * 4] = True
+        material[47 * 4:48 * 4, 216 * 4:232 * 4] = True
+        rects = [
+            [16., 51.25, 128., 5.75, 'ground'],
+            [16., 99., 160., 11.5, 'ground'],
+            [0., 51.25, 8., 8., 'wood'],
+            [300., 51.25, 16., 8., 'ground'],
+            [200., 50., 64., 15., 'ground'],
+        ]
+
+        PC.refine_painted_surface_tops(rects, material)
+
+        self.assertEqual((rects[0][1], rects[0][3]), (48., 9.))
+        self.assertEqual((rects[1][1], rects[1][3]), (97., 13.5))
+        self.assertEqual(rects[2], [0., 51.25, 8., 8., 'wood'], 'non-ground collision stays unchanged')
+        self.assertEqual(rects[3], [300., 51.25, 16., 8., 'ground'], 'distant art cannot move the platform')
+        local = next(r for r in rects if r[0] == 216.)
+        self.assertEqual((local[1], local[3]), (47., 18.), 'local surface detection is not diluted by a long platform')
 
 
 class GuideTests(unittest.TestCase):

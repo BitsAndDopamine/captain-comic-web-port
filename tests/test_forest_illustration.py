@@ -79,6 +79,26 @@ class ForestArtPackTests(unittest.TestCase):
         self.assertGreaterEqual(min(heights), 112, 'do not shrink the original near-full 32 px standing height')
         self.assertLess(max(centres) - min(centres), 4, 'poses share one centered body axis')
 
+    def test_uniform_player_scale_matches_original_pose_heights_without_distortion(self):
+        if 'player' not in self.pack.get('illustration', {}).get('groups', []):
+            self.skipTest('Local illustrated master is not installed')
+        entry = self.entries['sprite:PLAYER']
+        with Image.open(ROOT / 'web' / entry['sheet']) as image:
+            atlas = np.array(image.convert('RGBA'))
+        with Image.open(ROOT / 'web/assets/sprites/PLAYER.png') as image:
+            original = np.array(image.convert('RGBA'))
+        original_heights = []
+        fitted_heights = []
+        for n in range(5):
+            frame = original[:, n * 16:(n + 1) * 16]
+            ys = np.where(frame[:, :, 3] > 0)[0]
+            original_heights.append(ys.max() - ys.min() + 1)
+            remastered = atlas[:, n * 96:(n + 1) * 96]
+            ys = np.where(remastered[:, :, 3] > 128)[0]
+            fitted_heights.append((ys.max() - ys.min() + 1) / 4 * .9)
+        self.assertLessEqual(max(abs(a - b) for a, b in zip(fitted_heights, original_heights)), 2,
+                             'uniform 90% scaling brings pose heights within 2 logical px of the original')
+
     def test_enemy_contact_effect_bank_is_red_like_the_original(self):
         if 'player' not in self.pack.get('illustration', {}).get('groups', []):
             self.skipTest('Local illustrated effects are not installed')

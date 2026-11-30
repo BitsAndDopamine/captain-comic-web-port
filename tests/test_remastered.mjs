@@ -266,7 +266,7 @@ test('no global lighting pass changes the colors of repeated components', async 
   assert.equal(f.ctx.fills.length, fills);
 });
 
-test('hero visual overscan preserves the original center and undistorted source/destination scale', async () => {
+test('remastered player is uniformly reduced in height, keeps proportions and stays foot-anchored', async () => {
   const f = fixture(), entry = f.manifest.entries.find(e => e.key === 'sprite:PLAYER');
   entry.overscan = 4; entry.frameWidth = 16;
   const mode = new RemasteredMode(f.canvas, f.assets, f); await mode.toggle();
@@ -274,11 +274,17 @@ test('hero visual overscan preserves the original center and undistorted source/
   const source = f.assets.sprites.PLAYER.img;
   mode.context.drawImage(source, 32, 0, 16, 32, 112, 96, 16, 32);
   const call = f.ctx.calls.at(-1);
-  assert.deepEqual(call.slice(1), [192, 0, 96, 128, 108, 96, 24, 32]);
-  assert.equal(call[5] + call[7] / 2, 120, 'same center as the original 16px frame');
-  assert.equal(call[3] / call[7], 4, 'no horizontal stretching');
-  assert.equal(call[4] / call[8], 4, 'no vertical stretching');
+  assert.deepEqual(call.slice(1), [192, 0, 96, 128, 109.2, 99.2, 21.6, 28.8]);
+  assert.equal(call[5] + call[7] / 2, 120, 'pose remains centered on its original horizontal anchor');
+  assert.equal(call[6] + call[8], 128, 'boots stay on the original foot baseline');
+  assert.ok(Math.abs(call[3] / call[7] - call[4] / call[8]) < 1e-12, 'horizontal and vertical scale match');
+  assert.ok(call[8] < 32, 'visual height is smaller while gameplay sprite metadata stays 16x32');
   assert.equal(source.width, 160, 'logical sprite metadata is unchanged');
+
+  const effect = {}, effectHd = {};
+  const effects = new Map([[effect, { image: effectHd, scale: 4, width: 160, height: 32, overscan: 4, frameWidth: 16 }]]);
+  assert.deepEqual(remappedDrawArguments([effect, 0, 0, 16, 32, 20, 30, 16, 32], effects),
+    [effectHd, 0, 0, 96, 128, 16, 30, 24, 32], 'visual overscan remains available for body effects');
 });
 
 test('painted startup screens may be stored as WebP, and entries may share one image', async () => {

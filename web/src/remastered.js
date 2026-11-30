@@ -23,7 +23,7 @@ export function renderImages(assets) {
 export function remappedDrawArguments(args, replacements) {
   const replacement = replacements.get(args[0]);
   if (!replacement) return args;
-  const { image, scale, width, height, overscan = 0, frameWidth } = replacement;
+  const { image, scale, width, height, overscan = 0, frameWidth, uniformScale = 1 } = replacement;
   if (args.length === 3) return [image, args[1], args[2], width, height];
   if (args.length === 5) return [image, ...args.slice(1)];
   if (args.length === 9) {
@@ -31,6 +31,14 @@ export function remappedDrawArguments(args, replacements) {
       const [_, sx, sy, sw, sh, dx, dy, dw, dh] = args;
       const frame = Math.floor(sx / frameWidth), localX = sx % frameWidth;
       if (localX === 0 && sw === frameWidth) {
+        if (uniformScale !== 1) {
+          // Keep the art's proportions and anchor the reduced pose at its feet.
+          const destWidth = dw * (sw + 2 * overscan) / sw * uniformScale;
+          const destHeight = dh * uniformScale;
+          return [image, frame * (frameWidth + 2 * overscan) * scale, sy * scale,
+            (sw + 2 * overscan) * scale, sh * scale,
+            dx + dw / 2 - destWidth / 2, dy + dh - destHeight, destWidth, destHeight];
+        }
         return [image, frame * (frameWidth + 2 * overscan) * scale, sy * scale,
           (sw + 2 * overscan) * scale, sh * scale,
           dx - overscan * dw / sw, dy, dw * (sw + 2 * overscan) / sw, dh];
@@ -147,7 +155,8 @@ export class RemasteredMode {
         const expectedWidth = entry.width * entry.scale + (entry.overscan ? entry.width / entry.frameWidth * 2 * entry.overscan * entry.scale : 0);
         if (width !== expectedWidth || height !== entry.height * entry.scale) throw Error(`Invalid HD sheet dimensions: ${entry.key}`);
         if (entry.key) pending.set(sources.get(entry.key), { image, scale: entry.scale, width: entry.width, height: entry.height,
-          overscan: entry.overscan ?? 0, frameWidth: entry.frameWidth });
+          overscan: entry.overscan ?? 0, frameWidth: entry.frameWidth,
+          uniformScale: entry.key === 'sprite:PLAYER' ? 0.9 : 1 });
         else pendingScenes.set(`${entry.area}:${entry.strip}`, { ...entry, image });
       }
     }));

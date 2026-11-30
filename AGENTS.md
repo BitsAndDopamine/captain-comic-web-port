@@ -118,10 +118,11 @@
   counter and projectile reuse the pickup/projectile art and must stay identical to
   it. Other Forest art follows the supplied Captain Comic II cover style. Do not trace old upscaled silhouettes or fit new art
   to their masks. Whole connected figures use one uniform scale and shared foot
-  baseline; left poses are exact mirrors. Player/body effects permit only4px of
-  centered visual overscan per side (24x32 art, unchanged16x32 logical metadata).
-  `remastered.js` validates extended source stride and scales destinations without
-  stretching or moving the center. Other unique area scenery and HUD stay unchanged;
+  baseline; left poses are exact mirrors. Reduce the Remastered PLAYER's rendered
+  height with a uniform 0.9 scale (same horizontal/vertical scale), keep
+  its horizontal center and grounded foot baseline fixed. Do not crop or stretch
+  its proportions. Death/teleport/Wand effects retain permitted4px centered visual
+  overscan; collision metadata stays16x32. Other unique area scenery and HUD stay unchanged;
   shared canonical assets may carry over. Missing local masters use comic fallback.
   Exact prompts/model/input order: `docs/art_prompts_forest_cover.md`. Keep paintings
   ignored and backed up; no image service is called by export. See forest-art tests.
@@ -150,6 +151,9 @@
   Earlier forest_scene_registration.py deformation routines are INACTIVE history.
   painted_collision.py measures separate version1 collision metadata from the
   intact pictures: ground islands, visible ledges, bare wood, rocks and door frames.
+  Base/Castle platform collision tops snap upward to the first dense painted material
+  row (max4px correction), preventing boots from sinking into bright bevel/lip art;
+  cover the full Base door set and Castle-3/Castle-5 with exported-scene regressions.
   Forest grass collision is clipped at original bottom-row open cells so painted
   ground cannot close mapped fall-through pits (notably FOREST0 x=848..1024); keep
   the source artwork untouched and cover the exported collision with regression tests.
@@ -173,7 +177,7 @@
   manifest, game or tests) and has known defects. See docs/forest_compose_status.md
   if it is ever revived.
   BASE (space station, all 3 strips) too: docs/art_prompts_base.md; `base_material` (cyan blocks), pits drawn black in the guide
-  (`VOID_PITS`), `measure_door(double=True)` for the 2-leaf doors, `visible=` makes painted-cyan decor cells solid.
+  (`VOID_PITS`), `measure_door(double=True)` for the 2-leaf doors, `visible=` makes painted-cyan decor cells solid; refine tops to the visible cyan surface.
   CAVE (magenta cavern, all 3 strips) too: docs/art_prompts_cave.md; `cave_material` (magenta rock + grey brick), no painted doors
   (original draws none, original door records used). GLOBE, FROG and BEE enemy art is painted (`forest_cover/*_actions.png`;
   BEE is shared by Cave/Shed/Castle and bank +3 is the exact mirror of the left-facing bank).

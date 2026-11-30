@@ -18,8 +18,10 @@ in the button's label/title. A saved enabled preference is restored asynchronous
 
 - **27 sprite sheets / 163 frames** have 4× versions, preserving logical frame
   dimensions and order. The new player art is 96×128 per 16×32 logical frame,
-  including four logical pixels of visual overscan on each side; standard
-  enemies/items are 64×64 per 16×16 logical frame.
+  with four logical pixels of source overscan on each side. At draw time the
+  player is scaled uniformly to 90%, centered horizontally and anchored at the
+  original foot baseline; its proportions remain unchanged. Standard enemies/items
+  are 64×64 per 16×16 logical frame.
 - The player and Forest are fresh artistic reinterpretations of the supplied
   *Captain Comic II* cover: blue armor, red sleeves, yellow gloves, a chrome visor,
   heroic adult anatomy, clean inks and rich smooth comic-cover shading. The art is
@@ -118,13 +120,17 @@ The five right-facing poses are extracted as whole connected figures before any
 grid cut, so wide strides crossing an atlas cell are not amputated or transferred
 to a neighboring pose. All five use **one uniform scale**, rather than independent
 width/height fits, then share a grounded foot baseline and center anchor. Left
-poses are exact mirrors. A 24×32 logical visual envelope provides room around the
-unchanged 16×32 gameplay frame; the context adapter expands/centers the draw only.
-It never changes sprite metadata, collision probes or the camera's gameplay math.
+poses are exact mirrors. The PLAYER's source envelope is 24×32 logical pixels. The
+adapter uniformly scales its draw to 90%, keeping the original center and foot
+baseline while reducing height from 32px to 28.8px. Width uses the same scale, so
+the illustration is not distorted. It never changes sprite metadata, collision
+probes or the camera's gameplay math.
 
 The optional `overscan: 4` / `frameWidth: 16` metadata is restricted to PLAYER,
-PLAYER_DEATH, TELEPORT and WAND_SHIFT. Other assets keep their original frame
-stride. Decoded sheet dimensions are checked before the new pack is enabled.
+PLAYER_DEATH, TELEPORT and WAND_SHIFT. Only the PLAYER gets the uniform 90% draw
+scale; death/teleport/Wand effects retain centered overscan. Other assets keep their
+original frame stride. Decoded sheet dimensions are checked before the new pack is
+enabled.
 
 ## Identical repeated elements
 
@@ -210,7 +216,9 @@ render-only context adapter. `tools/remastered_interface.py` assembles the origi
 layout HUD from shared component stamps; `tools/remastered_comic.py` supplies the
 fallback comic/cassette masters; `tools/forest_illustration.py` registers the new
 illustrations, mirrors/recolors, matte cleanup and effects. Logical atlas indices
-stay unchanged; the allowed actor sheets include visual overscan.
+stay unchanged; the PLAYER keeps its source overscan but receives a uniform 90%
+draw scale to bring its visible height closer to the original. Body effects may use
+centered visual overscan.
 
 Tree-trunk joins are repaired offline by `tools/forest_trunks.py`. The branch
 collar (34/35), shaft pairs (37/38 and 39/40) and roots (41/42) share exact edge
@@ -246,7 +254,7 @@ frame coverage/dimensions, opaque black versus transparency, mixed white mattes,
 blank frames, preference/fallback/retry behavior, bounded loading and restoring
 original rendering, complete opaque tile-sprite coverage, exclusion of painted
 panoramas, identical repeated tiles/HUD stamps, canonical inventory icons,
-label-free interface drawing, overscan centering/aspect ratio, whole-figure
+label-free interface drawing, player height/aspect fitting, body-effect overscan, whole-figure
 extraction, mirrored poses, first-area scope and all original HUD states. The pack is lazy-loaded because its decoded HD images consume
 more memory than the original assets, especially on mobile devices.
 

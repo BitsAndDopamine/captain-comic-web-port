@@ -258,6 +258,11 @@ def measure_door(scene, record, rects, lake=False, double=False, search=2, dark_
     lit = np.flatnonzero(band > 70)
     sill = bottom + (lit[0] / SCALE if len(lit) else 0)
     steps = []
+    scene_width = scene.shape[1] / SCALE
+    def add_step(level, floor, margin):
+        step_left, step_right = max(0., left - margin), min(scene_width, right + margin)
+        if step_right > step_left:
+            steps.append([step_left, level, step_right - step_left, floor - level, 'stair'])
     if lake and ground is not None:
         # A narrow stoop (the rocket stairs) stands above the deck: add walkable steps down to it.
         block = next((r for r in rects if r[4] == 'ground' and abs(r[1] - ground) < .6 and r[0] <= centre <= r[0] + r[2]), None)
@@ -267,7 +272,7 @@ def measure_door(scene, record, rects, lake=False, double=False, search=2, dark_
                 floor = min(lows); gap = floor - ground; count = int(np.ceil(gap / MAX_RISE))
                 for k in range(1, count):
                     level = ground + k * gap / count; margin = STEP_MARGIN[0] + STEP_MARGIN[1] * k
-                    steps.append([left - margin, level, (right - left) + 2 * margin, floor - level, 'stair'])
+                    add_step(level, floor, margin)
         sill = ground
         ground = None
     if ground is not None:
@@ -278,7 +283,7 @@ def measure_door(scene, record, rects, lake=False, double=False, search=2, dark_
             for k in range(count):
                 level = sill + k * gap / count
                 margin = STEP_MARGIN[0] + STEP_MARGIN[1] * k
-                steps.append([left - margin, level, (right - left) + 2 * margin, ground - level, 'stair'])
+                add_step(level, ground, margin)
     # Door panels occupy only the painted dark aperture; the sill/floor remains
     # foreground scenery. Preserve its actual curved/double-leaf silhouette as
     # quarter-pixel row spans so runtime panels cannot cover the surrounding frame.
@@ -464,6 +469,48 @@ def ensure_headroom(rects, need=32., slack=8., overlap=8.):
     return rects
 
 
+def refine_painted_surface_tops(rects, material, coverage=.7, segment_width=16.):
+    """Snap Base/Castle collision tops to the first dense painted surface row.
+
+    Beveled metal, oak and granite platforms can make the generic eight-pixel run
+    detector start a few pixels below the visible lip. A player then stands inside
+    the foreground edge. Sample in tile-width segments so a dense local floor beside
+    a door is not diluted by a long, uneven platform. Only move Base/Castle ground
+    tops upward, at most four logical pixels, when the painting itself has a dense
+    material row.
+    """
+    height, width = material.shape
+    refined = []
+    for rect in rects:
+        if rect[4] != 'ground':
+            refined.append(rect)
+            continue
+        x, top, w, h, _ = rect
+        first = max(0, int(np.ceil(top - 4)))
+        last = min(int(np.floor(top - .01)), int(np.ceil(height / SCALE)) - 1)
+        end = x + w
+        left = x
+        while left < end - .001:
+            right = min(end, left + segment_width)
+            x0 = max(0, min(width, int(np.floor(left * SCALE))))
+            x1 = max(0, min(width, int(np.ceil(right * SCALE))))
+            surface = top
+            for y in range(first, last + 1):
+                band = material[y * SCALE:min(height, (y + 1) * SCALE), x0:x1]
+                if band.size and band.mean() >= coverage:
+                    surface = float(y)
+                    break
+            segment = [float(left), surface, float(right - left), float(h + top - surface), 'ground']
+            if refined and refined[-1][4] == 'ground' and abs(refined[-1][0] + refined[-1][2] - left) < .001 \
+                    and abs(refined[-1][1] - surface) < .001 and abs(refined[-1][3] - segment[3]) < .001:
+                refined[-1][2] += segment[2]
+            else:
+                refined.append(segment)
+            left = right
+    rects[:] = refined
+    return rects
+
+
 def derive_lake_collision(scene, level, tiles, strip_index, area='LAKE', material=lake_material, coverage=.8, edge_slack=None, visible=None, fill_mass=False, headroom=False, prune=None, no_add=None):
     """Measure Lake platforms from the painting, using the tile map only to find where platforms are.
 
@@ -540,6 +587,8 @@ def derive_lake_collision(scene, level, tiles, strip_index, area='LAKE', materia
                 if gap and run is None: run = col
                 if not gap and run is not None:
                     rects.append([float(run * 16), float(row * 16), float((col - run) * 16), 16., 'ground']); run = None
+    if area in ('BASE', 'CASTLE'):
+        refine_painted_surface_tops(rects, mat, coverage=.4 if area == 'BASE' else .7)
     doors = []
     # CAVE draws no door at all (its transition tile is plain wall), so there is no opening to measure: the original
     # door records stay in use and no dark brick can be mistaken for a doorway.

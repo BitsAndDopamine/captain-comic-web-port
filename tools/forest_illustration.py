@@ -220,9 +220,9 @@ class ForestIllustration:
         factor = min(92 / max(f.shape[1] for f in figures), 124 / max(f.shape[0] for f in figures))
         frames = []
         for n, figure in enumerate(figures):
-            # One uniform scale across all poses; four logical pixels of visual
-            # overscan on each side permit natural strides without narrow-body
-            # distortion. Logical collision/movement dimensions remain 16x32.
+            # One uniform scale across all poses; four logical pixels of source
+            # overscan on each side permit natural strides. The runtime uniformly
+            # scales PLAYER to 90%, retaining the proportions and foot baseline.
             width, height = max(1, round(figure.shape[1] * factor)), max(1, round(figure.shape[0] * factor))
             art = np.zeros((128, 96, 4), np.uint8)
             art[128 - height:128, (96 - width) // 2:(96 - width) // 2 + width] = resize_rgba(figure, width, height, self.resample)

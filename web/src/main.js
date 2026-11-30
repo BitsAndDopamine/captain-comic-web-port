@@ -26,7 +26,7 @@ import { createPaletteScreens } from './palette.js';
 import { TouchControls } from './touch_controls.js';
 import { Presentation } from './presentation.js';
 import { VisualTimeline } from './animation.js?v=native-refresh';
-import { RemasteredMode } from './remastered.js?v=8-door-apertures';
+import { RemasteredMode } from './remastered.js?v=10-player-height';
 import { PaintedTerrain } from './painted_terrain.js?v=8-door-apertures';
 import { DebugTools } from './debug_tools.js';
 

@@ -12,6 +12,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+import painted_collision as PC
 from remastered_scenes import (assemble_panels, clear_bottom_voids, export_scenes, footholds,
                               match_left_edge, PAINTED_PORTALS, register_interactions,
                               register_painted_portals, register_wall_floor, render_strip)
@@ -123,6 +124,41 @@ class ScenePreparationTests(unittest.TestCase):
 
 
 class ExportedSceneTests(unittest.TestCase):
+    def test_base_and_castle_door_arrivals_stand_on_visible_platform_tops(self):
+        manifest = json.loads((ROOT / 'web/assets/remastered/manifest.json').read_text())
+        scenes = {(s['area'], s['strip']): s for s in manifest['scenes']}
+
+        def assert_surface(scene, door, door_id, material_fn, coverage=.7):
+            with Image.open(ROOT / 'web' / scene['sheet']) as image: pixels = np.array(image)
+            center = door['x'] + door['w'] / 2
+            ground = next((r for r in scene['collision']['solids'] if r[4] == 'ground'
+                           and r[0] <= center < r[0] + r[2]
+                           and abs(r[1] - door['sill']) <= .01), None)
+            self.assertIsNotNone(ground, f'{door_id}: painted collision supports the door sill')
+            self.assertAlmostEqual(door['sill'], round(door['sill']), places=2,
+                                   msg=f'{door_id}: boots should meet a real pixel-aligned floor row')
+            material = material_fn(pixels)
+            center = door['x'] + door['w'] / 2
+            x0, x1 = round((center - 6) * 4), round((center + 6) * 4)
+            visible_rows = [y for y in range(max(0, int(door['sill']) - 4), int(door['sill']) + 1)
+                            if material[y * 4:(y + 1) * 4, x0:x1].mean() >= coverage]
+            self.assertTrue(visible_rows, f'{door_id}: visible painted platform surface is measured')
+            self.assertEqual(visible_rows[0], round(door['sill']),
+                             f'{door_id}: arrival must not sink below the first dense painted floor row')
+
+        for door_id, strip, slot in (('CASTLE-3', 0, 2), ('CASTLE-5', 1, 1)):
+            scene = scenes[('CASTLE', strip)]
+            door = next(d for d in scene['collision']['doors'] if d['slot'] == slot)
+            assert_surface(scene, door, door_id, PC.castle_material)
+
+        base_count = 0
+        for strip in range(3):
+            scene = scenes[('BASE', strip)]
+            for door in scene['collision']['doors']:
+                base_count += 1
+                assert_surface(scene, door, f'BASE strip {strip} door {door["slot"]}', PC.base_material, .4)
+        self.assertEqual(base_count, 8, 'all Base door arrivals use the painted platform top')
+
     def test_whole_strip_is_opaque_hd_and_has_exact_open_door_registration(self):
         manifest = json.loads((ROOT / 'web/assets/remastered/manifest.json').read_text())
         for name, folder in (('FOREST', 'forest_scene'), ('LAKE', 'lake_scene'), ('SPACE', 'space_scene'), ('BASE', 'base_scene'), ('CAVE', 'cave_scene'), ('SHED', 'shed_scene'), ('CASTLE', 'castle_scene'), ('COMP', 'comp_scene')):

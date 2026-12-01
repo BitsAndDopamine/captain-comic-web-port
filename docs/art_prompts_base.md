@@ -71,6 +71,9 @@ at the lower right with a doorway, and several wide pits.
   between them, so the usual flood fill from the centre finds nothing. The opening is the bounding box of
   the dark leaves inside the original 32x32 record; the sill is the block floor under it. A search region
   that falls off the strip edge (the two doors at x=0 in strip 1) is clamped.
+- **BASE-4 approach** (strip 1, slot 0): retain its measured sill at y=80, but do not synthesize Lake-style
+  stairs down to the lower floor. The narrow ledge and large room below contain no painted staircase; those
+  generated steps created an invisible collision mound across the art. `test_base4_keeps_its_real_sill_without_an_invisible_stair_mountain` guards it.
 - Join seams are kept out of the cyan blocks (`assemble_panels`).
 
 Tests: `tests/test_base_area.py`, plus BASE in `test_painted_terrain.mjs` (walk to every door),

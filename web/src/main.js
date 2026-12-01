@@ -739,7 +739,9 @@ async function main() {
     touchControls.setEnabled(presentation.touchEnabled && !startup.active && !menu.frozen && !inputSetup.active && !debugTools.active
       && !game.runEnded && !game.victory?.active && !game.doorTransition && !game.deathTransition);
     const isScores = menu.mode === 'scores' || menu.mode === 'name';
-    debugButton.hidden = startup.active || isScores || game.runEnded;
+    // Keep the practice/debug entry point available from the opening notice onward.
+    // Score/name forms retain exclusive keyboard behavior while they are open.
+    debugButton.hidden = isScores;
     scoresPanel.hidden = !isScores;
     const signature = `${menu.mode}:${menu.board}:${menu.finished}:${scores.warning}`;
     if (signature === menuSignature) return;

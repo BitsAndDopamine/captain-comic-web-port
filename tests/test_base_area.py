@@ -234,6 +234,17 @@ class ExportedBaseTests(unittest.TestCase):
         counts = [len(self.scenes[i]['collision']['doors']) for i in range(3)]
         self.assertEqual(counts, [3, 3, 2])
 
+    def test_base4_keeps_its_real_sill_without_an_invisible_stair_mountain(self):
+        scene = self.scenes[1]
+        door = next(d for d in scene['collision']['doors'] if d['slot'] == 0)
+        self.assertEqual(door['sill'], 80, 'Base-4 remains measured on its narrow source ledge')
+        solids = scene['collision']['solids']
+        self.assertTrue(any(r[4] == 'ground' and r[0] <= 16 < r[0] + r[2] and r[1] == 80 for r in solids),
+                        'the actual landing ledge under Base-4 is preserved')
+        invisible_steps = [r for r in solids if r[4] == 'stair' and r[0] < 100 and r[0] + r[2] > 0
+                           and r[1] < 141 and r[1] + r[3] > 80]
+        self.assertEqual(invisible_steps, [], 'door measurement must not invent an unpainted staircase below Base-4')
+
     def test_every_block_under_another_block_is_solid(self):
         level = json.loads((ROOT / 'web/assets/levels/BASE.json').read_text())
         tiles = json.loads((ROOT / 'web/assets/tiles/BASE.json').read_text())

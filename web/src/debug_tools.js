@@ -15,6 +15,7 @@ export const DEBUG_INVENTORY = Object.freeze([
 
 const INVENTORY_IDS = new Set(DEBUG_INVENTORY.map(item => item.id));
 const TREASURES = new Set(['gems', 'crown', 'gold']);
+export const FULL_POWER_ITEMS = Object.freeze(['key', 'boots', 'wand', 'lantern', 'corkscrew']);
 
 export function debugDoorGroups(world) {
   const groups = new Map();
@@ -63,6 +64,15 @@ export function setDebugFireballCapacity(game, value) {
   return true;
 }
 
+export function grantDebugFullPower(game) {
+  let changed = false;
+  for (const item of FULL_POWER_ITEMS) changed = setDebugInventoryItem(game, item, true) || changed;
+  changed = setDebugFireballCapacity(game, 5) || changed;
+  // A single grant is always a practice action, even when the loadout was already complete.
+  game.practice = true;
+  return changed;
+}
+
 export function setDebugFireballEnergy(game, value) {
   const max = game.assets.mechanics.fireball.maxEnergy;
   if (!Number.isInteger(value) || value < 0 || value > max || value === game.weapon) return false;
@@ -94,9 +104,10 @@ export class DebugTools {
           <h2 id="debug-tools-title">Debug tools</h2>
           <button id="debug-tools-close" type="button" data-icon="×">Close</button>
         </div>
-        <p id="debug-tools-help">Testing controls change this run only and mark it as practice. Grants add no points or lives; all three treasures preview the ending. Use Fireballs below to set capacity and energy.</p>
+        <p id="debug-tools-help">Testing controls change this run only and mark it as practice. Grants add no points or lives; all three treasures preview the ending. Full power grants the five tools and five Colas in one click.</p>
         <fieldset class="debug-inventory">
           <legend>Inventory</legend>
+          <button id="debug-full-power" type="button" data-icon="⚡">Full power</button>
           <div id="debug-inventory-items" class="debug-item-grid"></div>
           <button id="debug-clear-inventory" type="button" data-icon="✕">Clear inventory</button>
         </fieldset>
@@ -126,6 +137,12 @@ export class DebugTools {
       const changed = clearDebugInventory(this.getGame());
       this.renderInventory();
       this.message(changed ? 'Inventory cleared. This run remains practice.' : 'Inventory is already empty.');
+    });
+    this.find('debug-full-power').addEventListener('click', () => {
+      const game = this.getGame();
+      grantDebugFullPower(game);
+      this.renderInventory(); this.renderFireballs();
+      this.message('Full power ready: Door Key, Boots, Teleport Wand, Lantern, Corkscrew and 5 Colas. This run is practice.');
     });
     this.find('debug-fireball-capacity').addEventListener('change', event => {
       const game = this.getGame(), value = Number(event.target.value);

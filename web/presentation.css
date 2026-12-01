@@ -69,6 +69,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #ff5; outline-off
 .debug-item-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 6px; margin-bottom: 8px; }
 .debug-item-grid label { display: flex; min-height: 40px; align-items: center; gap: 8px; padding: 4px 8px; background: #ccc; color: #000; }
 .debug-item-grid input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: #00a; }
+#debug-full-power { display: block; width: 100%; min-height: 42px; margin: 6px 0 8px; }
 #debug-clear-inventory { min-height: 40px; }
 .debug-resource-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px; }
 .debug-resource-grid label { display: flex; min-height: 40px; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px; background: #ccc; color: #000; }

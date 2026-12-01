@@ -596,6 +596,13 @@ def derive_lake_collision(scene, level, tiles, strip_index, area='LAKE', materia
         door = measure_door(scene, record, rects, lake=True, double=(area in ('BASE', 'SHED', 'CASTLE', 'COMP')),
                             search=DOOR_SEARCH.get((area, strip_index, record['slot']), 2), dark_max=12 if area == 'COMP' else 40)
         if door is None: continue
+        # BASE-4 (strip 1, slot 0) sits on its own narrow source ledge above a
+        # large room. The generic Lake stoop bridge invents a staircase from that
+        # ledge to the lower floor, although no steps are painted there; it becomes
+        # an invisible collision mound beside the doorway. Keep the measured door
+        # and sill, but only use the source-map platforms for this entrance.
+        if area == 'BASE' and strip_index == 1 and record['slot'] == 0:
+            door['steps'] = []
         doors.append(door['door']); rects.extend(door['steps'])
     rects = [[round(float(x), 2), round(float(y), 2), round(float(w), 2), round(float(min(h, 160 - y)), 2), kind]
              for x, y, w, h, kind in rects if w > 0 and h > 0 and 0 <= y < 160]

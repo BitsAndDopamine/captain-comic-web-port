@@ -178,7 +178,8 @@
   BASE (space station, all 3 strips) too: docs/art_prompts_base.md; `base_material` (cyan blocks), pits drawn black in the guide
   (`VOID_PITS`), `measure_door(double=True)` for the 2-leaf doors. Only source tiles60–63 are solid: Base tiles32/33 are
   broken-wall rubble and remain passable even if painted cyan. Export overlays original tile29/30 wall cracks and
-  tiles32/33/62/63 damage details at exact map positions; do not redraw these marks by eye.
+  tiles32/33/62/63 damage details at exact map positions; do not redraw these marks by eye. BASE-4 (strip1 slot0)
+  keeps its real y=80 sill but must not get synthetic auto-stairs below it; no visible staircase exists there.
   CAVE (magenta cavern, all 3 strips) too: docs/art_prompts_cave.md; `cave_material` (magenta rock + grey brick), no painted doors
   (original draws none, original door records used). GLOBE, FROG and BEE enemy art is painted (`forest_cover/*_actions.png`;
   BEE is shared by Cave/Shed/Castle and bank +3 is the exact mirror of the left-facing bank).
@@ -343,11 +344,12 @@
   the death checkpoint. Darkness hides terrain/shutters only, never collision or
   sprites. See `docs/item_abilities.md`; oracle fixtures cover 2,016 targets and
   all area/Lantern combinations. Caps Lock is edge-triggered; Space fires.
-- Debug tools: `web/src/debug_tools.js` provides the footer practice panel. It traps
-  focus and freezes simulation; item grants and fireball capacity/energy controls
-  award no points/lives or pickup flags,
-  all debug actions mark practice, and door buttons use real arrival records. Keep
-  Original rules unchanged; `tests/test_debug_tools.mjs` covers grants and all36doors.
+- Debug tools: `web/src/debug_tools.js` provides the footer practice panel from startup
+  onward, except while score/name forms own keyboard input. It traps focus and freezes
+  simulation; one-click Full power grants Key/Boots/Wand/Lantern/Corkscrew plus five Colas.
+  Grants and resource controls award no points/lives or pickup flags; all debug actions
+  mark practice, and door buttons use real arrival records. Keep Original rules unchanged;
+  `tests/test_debug_tools.mjs` covers grants and all36doors.
 - Startup: `startup.json` and `web/src/startup.js`: original notice, SYS000 title,
   SYS001 story, SYS004 legend, SYS003 planet/HUD, then 12-frame teleport arrival.
   SYS002 is the ending. Enter/Continue advances the key-wait pages; other stages

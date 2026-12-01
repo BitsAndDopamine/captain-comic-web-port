@@ -2,18 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { clearDebugFireballs, clearDebugInventory, debugDoorGroups, jumpToDebugDoor,
-  DebugTools, setDebugFireballCapacity, setDebugFireballEnergy, setDebugInventoryItem } from '../web/src/debug_tools.js';
+  DebugTools, grantDebugFullPower, setDebugFireballCapacity, setDebugFireballEnergy,
+  setDebugInventoryItem } from '../web/src/debug_tools.js';
 
 const world = JSON.parse(fs.readFileSync(new URL('../web/assets/world.json', import.meta.url)));
 const mechanics = JSON.parse(fs.readFileSync(new URL('../web/assets/mechanics.json', import.meta.url)));
 const page = fs.readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
 const styles = fs.readFileSync(new URL('../web/presentation.css', import.meta.url), 'utf8');
 const debugSource = fs.readFileSync(new URL('../web/src/debug_tools.js', import.meta.url), 'utf8');
+const mainSource = fs.readFileSync(new URL('../web/src/main.js', import.meta.url), 'utf8');
 
 test('Debug tools has a dedicated labelled footer button and modal panel with focusable controls', () => {
   assert.match(page, /id="debug-tools-button"[^>]*>Debug tools<\/button>/);
   assert.match(page, /id="debug-tools"[^>]*hidden/);
   assert.match(debugSource, /id="debug-tools-close" type="button" data-icon="×">Close<\/button>/);
+  assert.match(debugSource, /id="debug-full-power" type="button" data-icon="⚡">Full power<\/button>/);
   assert.match(debugSource, /id="debug-fireball-capacity"/);
   assert.match(debugSource, /id="debug-fireball-energy"/);
   assert.match(debugSource, /id="debug-clear-fireballs"/);
@@ -21,6 +24,16 @@ test('Debug tools has a dedicated labelled footer button and modal panel with fo
   assert.match(styles, /#debug-tools\s*\{/);
   assert.match(styles, /\.debug-item-grid/);
   assert.match(styles, /\.debug-door-buttons/);
+});
+
+test('Debug Tools stays available during startup and outside score-entry screens', () => {
+  assert.match(page, /id="debug-tools-button"[^>]*>Debug tools<\/button>/,
+    'the footer debug button is not initially hidden');
+  assert.match(mainSource, /debugButton\.hidden = isScores;/,
+    'only active score/name forms temporarily hide the modal opener');
+  assert.doesNotMatch(mainSource, /debugButton\.hidden\s*=\s*startup\.active/);
+  assert.match(mainSource, /game\.paused = menu\.frozen \|\| inputSetup\.active \|\| debugTools\.active/,
+    'opening Debug Tools freezes gameplay/startup timing');
 });
 
 test('closing the modal leaves focus restoration to the gameplay canvas, not the opener button', () => {
@@ -67,6 +80,21 @@ test('inventory checkboxes grant/remove items without pickup rewards and mark th
   assert.equal(setDebugInventoryItem(game, 'key', false), true);
   assert.equal(game.inventory.has('key'), false);
   assert.equal(setDebugInventoryItem(game, 'not-an-item', true), false);
+});
+
+test('one-click full power grants exactly the five tools and five Colas without rewards', () => {
+  const game = gameFixture();
+  assert.equal(grantDebugFullPower(game), true);
+  assert.deepEqual([...game.inventory], ['key', 'boots', 'wand', 'lantern', 'corkscrew']);
+  assert.equal(game.colas, 5);
+  assert.equal(game.weapon, 3, 'weapon energy remains an independent debug resource');
+  assert.equal(game.player.vertical.boostCounter, mechanics.playerPhysics.bootsJumpCounter);
+  assert.equal(game.world.dark, false, 'Lantern applies immediately');
+  assert.equal(game.practice, true);
+  assert.equal(game.life.score, 700); assert.equal(game.life.spares, 4);
+  assert.deepEqual([...game.collectedPickups], [], 'grants do not alter pickup history');
+  assert.equal(grantDebugFullPower(game), false, 'repeating an already complete grant is a no-op');
+  assert.equal(game.practice, true);
 });
 
 test('Boots and Lantern apply immediately; treasure previews never award pickup points/lives', () => {

@@ -130,7 +130,9 @@ For testing, try
 <http://localhost:8791/?items=all&colas=5&shield=6&skipIntro=1>.
 `all` grants the five tools, not treasures. Debug keys: `1`/`2`/`3` select a strip,
 `[`/`]` change area, and Backquote toggles the developer overlay. The **Debug tools**
-footer button opens practice-only inventory, fireball capacity/energy and jump-to-door controls. See
+footer button is available from startup (except while score/name forms are open) and opens
+practice-only inventory, fireball capacity/energy and jump-to-door controls. **Full power**
+grants Door Key, Boots, Teleport Wand, Lantern, Corkscrew and five Colas in one click. See
 [URL testing options](docs/testing_urls.md).
 
 ## Repository layout and asset policy

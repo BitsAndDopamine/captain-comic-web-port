@@ -63,6 +63,62 @@ def render_strip(tiles, columns, strip, width=128, height=10):
     return result
 
 
+def overlay_base_damage(scene, level, tile_sheet, strip_index):
+    """Restore the source-registered Base wall fractures, rubble and broken blocks.
+
+    The whole-scene master supplies the painted station art. These small marks are
+    copied from the original tile atlas at their exact map cells so the distinctive
+    wall cracks and damaged cyan blocks retain their original silhouettes/placement.
+    Debris is detail only; Base collision is still determined by the original solid
+    tile IDs, not by these cyan-colored pixels.
+    """
+    result = scene.copy()
+    grid = np.asarray(level['strips'][strip_index]).reshape(level['h'], level['w'])
+    atlas = np.asarray(tile_sheet)
+    if atlas.shape[2] == 3:
+        atlas = np.concatenate([atlas, np.full((*atlas.shape[:2], 1), 255, np.uint8)], axis=2)
+
+    def tile_pixels(index):
+        x, y = index % 16 * 16, index // 16 * 16
+        return atlas[y:y + 16, x:x + 16]
+
+    def mark_mask(index, original):
+        if index in (29, 30):
+            # The source wall crack is black with a one-pixel white edge. Ignore
+            # the panel's own gray/white horizontal frame where the crack crosses it.
+            rgb = original[:, :, :3]
+            black = np.all(rgb == (0, 0, 0), axis=2)
+            white = np.all(rgb == (255, 255, 255), axis=2)
+            padded = np.pad(black, 1)
+            adjacent = (padded[:-2, :-2] | padded[:-2, 1:-1] | padded[:-2, 2:]
+                        | padded[1:-1, :-2] | padded[1:-1, 2:]
+                        | padded[2:, :-2] | padded[2:, 1:-1] | padded[2:, 2:])
+            mask = black | (white & adjacent)
+            if index == 30:
+                # This row is the panel's long white sill; only the black crack
+                # itself crosses it, not the rest of the bright frame.
+                mask[12] = black[12]
+            return mask
+        if index in (32, 33):
+            # These are cyan rubble silhouettes on a flat grey wall tile.
+            return np.any(original[:, :, :3] != blank_wall, axis=2)
+        intact = normal_block if index == 62 else normal_slab
+        return np.any(original[:, :, :3] != intact[:, :, :3], axis=2)
+
+    blank_wall = np.array([170, 170, 170], np.uint8)
+    normal_block, normal_slab = tile_pixels(60), tile_pixels(61)
+    for row, col in zip(*np.where(np.isin(grid, (29, 30, 32, 33, 62, 63)))):
+        index = int(grid[row, col])
+        original = tile_pixels(index)
+        mask = mark_mask(index, original)
+        scaled = np.repeat(np.repeat(original, SCALE, axis=0), SCALE, axis=1)
+        scaled_mask = np.repeat(np.repeat(mask, SCALE, axis=0), SCALE, axis=1)
+        y, x = int(row) * 16 * SCALE, int(col) * 16 * SCALE
+        patch = result[y:y + 16 * SCALE, x:x + 16 * SCALE]
+        patch[scaled_mask] = scaled[scaled_mask]
+    return result
+
+
 def write_guides(area='FOREST'):
     art = AREA_ART[area]; art.mkdir(parents=True, exist_ok=True)
     level = json.loads((ASSETS / f'levels/{area}.json').read_text())
@@ -280,6 +336,9 @@ def export_scenes(resample):
             master = art / f'{area}_{index}_painted_panels.png'
             if not master.exists(): continue
             scene, joins = assemble_panels(np.array(Image.open(master).convert('RGBA')), resample, index, area)
+            if area == 'BASE':
+                tile_sheet = np.array(Image.open(ASSETS / 'tiles/BASE.png').convert('RGBA'))
+                scene = overlay_base_damage(scene, level, tile_sheet, index)
             # Art-first direction: no wall/ledge/wood/portal warps, sky repairs,
             # copied border bands or collision-shaped edits to this image.
             collision = derive_collision(scene, level, tiles, index, area)

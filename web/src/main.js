@@ -26,8 +26,8 @@ import { createPaletteScreens } from './palette.js';
 import { TouchControls } from './touch_controls.js';
 import { Presentation } from './presentation.js';
 import { VisualTimeline } from './animation.js?v=native-refresh';
-import { RemasteredMode } from './remastered.js?v=10-player-height';
-import { PaintedTerrain } from './painted_terrain.js?v=8-door-apertures';
+import { RemasteredMode } from './remastered.js?v=11-painted-clearance';
+import { PaintedTerrain, PAINTED_PLAYER_HEIGHT } from './painted_terrain.js?v=9-painted-clearance';
 import { DebugTools } from './debug_tools.js';
 
 const VIEW_W = 320, VIEW_H = 200;
@@ -164,8 +164,9 @@ export class Game {
     if (this.doorTransition || this.deathTransition || this.wandTransition || this.runEnded || this.victory?.active) return;
     const p = this.player, feet = p.y + p.h;
     if (this.world.paintedTerrain) {
-      const free = this.world.paintedTerrain.resolve(p.x, feet - 32, p.w, 32);
-      if (free.moved) { p.x = Math.max(2, Math.min(2034, free.x)); p.y = free.y + 32 - p.h; p.vertical.velocity = 0; }
+      const bodyHeight = PAINTED_PLAYER_HEIGHT;
+      const free = this.world.paintedTerrain.resolve(p.x, feet - bodyHeight, p.w, bodyHeight);
+      if (free.moved) { p.x = Math.max(2, Math.min(2034, free.x)); p.y = free.y + bodyHeight - p.h; p.vertical.velocity = 0; }
       if (!p.vertical.airborne) {
         const currentFeet = p.y + p.h;
         const top = this.world.paintedTerrain.support(p.x, p.w, currentFeet - 24, currentFeet + 24, currentFeet);

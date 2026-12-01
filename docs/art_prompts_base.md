@@ -55,14 +55,18 @@ at the lower right with a doorway, and several wide pits.
 
 ## Collision (measured from the picture, tile layout as a guard)
 
-`derive_lake_collision(..., 'BASE', base_material, .7, 3, visible=.35)`:
+`derive_lake_collision(..., 'BASE', base_material, .7, 3, fill_mass=True)`:
 
 - `base_material`: bright turquoise-cyan metal only (`r<=110, g>=120, b>=130, |g-b|<=60, b>=r+60`). The dark
   slate bulkhead, silver frames, planets (blue/green/red) and orange crystals are never material.
 - The tile map says where solids are; the picture gives each top and underside, as for Space/Lake.
-- **Visible blocks are solid** (`visible`): a non-solid cell that the painting shows at least 35% cyan
-  (the model painted some original "rubble" tiles as bright blocks) is solid in the painted collision.
-  2 cells in strip 0 and 7 in strip 2. Original mode is untouched.
+- Base painted collision uses the original solid cells only (tile IDs 60–63). Do not promote a cyan-looking
+  non-solid decoration into a wall: tiles 32/33 are floating broken-wall rubble, including the opening below
+  the long crack in strip 0, and must remain traversable even if the painting renders them brightly.
+- Scene export overlays source-registered damage details from the untouched tile atlas: tiles 29/30 provide
+  the exact wall-crack shape, tiles 32/33 the scattered rubble, and 62/63 the fractured cyan block marks.
+  This preserves their original map positions and pixel silhouettes without changing the active whole-scene
+  masters or any original files.
 - **Double doors** (`measure_door(..., double=True)`): each door is two dark leaves with a silver post
   between them, so the usual flood fill from the centre finds nothing. The opening is the bounding box of
   the dark leaves inside the original 32x32 record; the sill is the block floor under it. A search region

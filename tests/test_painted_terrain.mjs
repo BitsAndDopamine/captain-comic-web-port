@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { PaintedTerrain, validPaintedCollision } from '../web/src/painted_terrain.js';
+import { PaintedTerrain, PAINTED_PLAYER_HEIGHT, validPaintedCollision } from '../web/src/painted_terrain.js';
 import { Player } from '../web/src/player.js';
 import { Pickup, pickupVisualY } from '../web/src/entities.js';
 import { Game } from '../web/src/main.js';
@@ -66,6 +66,66 @@ test('painted terrain sweeps prevent tunnelling through thin platforms and ceili
   const t = new PaintedTerrain(collision([[50, 85.25, 50, 2, 'ledge']]));
   assert.deepEqual(t.vertical(60, 32, 12, 32, 40), { y: 53.25, hit: true });
   assert.deepEqual(t.vertical(60, 100, 12, 32, -40), { y: 87.25, hit: true });
+});
+
+test('Remastered player fits and walks through a painted 30px corridor without changing Original body height', () => {
+  const terrain = new PaintedTerrain(collision([[0, 0, 128, 70, 'ground'], [0, 100, 128, 60, 'ground']]));
+  const w = { area: 'BASE', paintedTerrain: terrain, stripData: { leftStrip: null, rightStrip: null } };
+  const p = player(20, 100); p.onGround = true;
+  assert.equal(PAINTED_PLAYER_HEIGHT, 28.8);
+  assert.equal(terrain.overlaps(p.x, p.y + p.h - PAINTED_PLAYER_HEIGHT, p.w, PAINTED_PLAYER_HEIGHT), false,
+    'the rendered 90%-height player fits the 30px opening');
+  assert.equal(terrain.overlaps(p.x, p.y + p.h - 32, p.w, 32), true,
+    'Original-sized body would intersect the low ceiling');
+  p.tick({ right: true }, w);
+  assert.ok(p.x > 22, 'painted movement can pass the narrow section');
+  assert.equal(p.y + p.h, 100, 'feet stay supported on the visible floor');
+  assert.deepEqual([p.w, p.h], [12, 15], 'legacy hitbox adapter dimensions remain unchanged');
+});
+
+test('tight Base passages in all three strips are traversable at the Remastered player height', () => {
+  const scenes = json('remastered/manifest').scenes;
+  for (const [strip, startX, floor] of [[0, 880, 46], [1, 1400, 94], [2, 1728, 95]]) {
+    const scene = scenes.find(s => s.area === 'BASE' && s.strip === strip);
+    const terrain = new PaintedTerrain(scene.collision), w = { area: 'BASE', paintedTerrain: terrain,
+      stripData: { leftStrip: null, rightStrip: null } };
+    const p = player(startX, floor); p.onGround = true;
+    assert.equal(terrain.support(startX, 12, floor - .1, floor + .1, floor), floor,
+      `strip ${strip}: approach stands on its measured floor`);
+    assert.equal(terrain.overlaps(p.x, p.y + p.h - 32, p.w, 32), true,
+      `strip ${strip}: original-height box intersects the low ceiling`);
+    assert.equal(terrain.overlaps(p.x, p.y + p.h - PAINTED_PLAYER_HEIGHT, p.w, PAINTED_PLAYER_HEIGHT), false,
+      `strip ${strip}: rendered-height Remastered body fits`);
+    p.tick({ right: true }, w);
+    assert.ok(p.x > startX + 2, `strip ${strip}: player moves through the passage`);
+    assert.equal(p.y + p.h, floor, `strip ${strip}: feet stay supported`);
+    assert.equal(p.onGround, true, `strip ${strip}: player remains grounded`);
+  }
+});
+
+test('Base-0 broken-wall rubble leaves the exact jump-through opening into the box above', () => {
+  const scene = json('remastered/manifest').scenes.find(s => s.area === 'BASE' && s.strip === 0);
+  const terrain = new PaintedTerrain(scene.collision), w = { area: 'BASE', paintedTerrain: terrain,
+    stripData: { leftStrip: null, rightStrip: null } };
+  const x = 1600, floor = 95, p = player(x, floor); p.onGround = true;
+  assert.equal(terrain.overlaps(p.x, 48, p.w, 16), false,
+    'the original rubble tile leaves a clear 16px passage at x=1600');
+  p.sampleInput({ jump: true, jumpPressed: true });
+  let highestFeet = floor;
+  for (let i = 0; i < 18; i++) {
+    p.tick({ jump: true }, w);
+    highestFeet = Math.min(highestFeet, p.y + p.h);
+  }
+  assert.ok(highestFeet < 48, `the player rises through the broken wall into the upper box (feet=${highestFeet})`);
+});
+
+test('painted-height fall still dies at the original 168px foot plane', () => {
+  const w = world(collision([])); w.area = 'BASE';
+  const p = player(32, 144); p.onGround = true;
+  let feet = p.y + p.h;
+  for (let n = 0; n < 10 && !p.dead; n++) { p.tick({}, w); feet = p.y + p.h; }
+  assert.equal(p.dead, true);
+  assert.ok(feet >= 168, `death feet stay at or below the original plane (${feet})`);
 });
 
 test('painted collision keeps the original 56px jump and 72px Boots boost', () => {

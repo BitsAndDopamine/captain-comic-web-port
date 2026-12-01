@@ -164,6 +164,10 @@
   painted_terrain.js is used by Player only with World.paintedTerrain; Original
   continues through the original movement code/oracles. Keep DOS clocks/speed/jump
   constants; precise surface resolution may differ only in painted Remastered.
+  Painted movement's vertical body is28.8px to match PLAYER's uniform0.9 render
+  scale and fit tight art passages; Original retains the original32px body/probes.
+  Regress low-clearance corridors in all Base strips, preserve the original168px
+  fall-death foot plane, and keep the adaptive body confined to World.paintedTerrain.
   Game.setPaintedScenes handles toggling, new games and transitions. Painted runs
   use the practice score board permanently; fresh Original runs are normal.
   Closed/animated doors and interaction/arrival fit measured painted frames,
@@ -172,7 +176,9 @@
   Scene revisions hash RGBA bytes; validate16hex digits and version image requests
   so old cached PNGs cannot hide fixes. Shipping policy: docs/art_first_collisions.md.
   BASE (space station, all 3 strips) too: docs/art_prompts_base.md; `base_material` (cyan blocks), pits drawn black in the guide
-  (`VOID_PITS`), `measure_door(double=True)` for the 2-leaf doors, `visible=` makes painted-cyan decor cells solid; refine tops to the visible cyan surface.
+  (`VOID_PITS`), `measure_door(double=True)` for the 2-leaf doors. Only source tiles60–63 are solid: Base tiles32/33 are
+  broken-wall rubble and remain passable even if painted cyan. Export overlays original tile29/30 wall cracks and
+  tiles32/33/62/63 damage details at exact map positions; do not redraw these marks by eye.
   CAVE (magenta cavern, all 3 strips) too: docs/art_prompts_cave.md; `cave_material` (magenta rock + grey brick), no painted doors
   (original draws none, original door records used). GLOBE, FROG and BEE enemy art is painted (`forest_cover/*_actions.png`;
   BEE is shared by Cave/Shed/Castle and bank +3 is the exact mirror of the left-facing bank).

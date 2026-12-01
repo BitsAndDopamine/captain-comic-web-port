@@ -191,11 +191,14 @@ class ExportedSceneTests(unittest.TestCase):
         images = {}
         for scene in scenes:
             with Image.open(ROOT / 'web' / scene['sheet']) as image: images[(scene['area'], scene['strip'])] = np.array(image)
-        from remastered_scenes import AREA_ART, assemble_panels
+        from remastered_scenes import AREA_ART, assemble_panels, overlay_base_damage
         from export_remastered_assets import resample
+        base_level = json.loads((ROOT / 'web/assets/levels/BASE.json').read_text())
+        base_atlas = np.array(Image.open(ROOT / 'web/assets/tiles/BASE.png').convert('RGBA'))
         for (area, index), actual in images.items():
             with Image.open(AREA_ART[area] / f'{area}_{index}_painted_panels.png') as image:
                 expected, _ = assemble_panels(np.array(image.convert('RGBA')), resample, index, area)
+            if area == 'BASE': expected = overlay_base_damage(expected, base_level, base_atlas, index)
             np.testing.assert_array_equal(actual[:, :64], expected[:, :64])
             np.testing.assert_array_equal(actual[:, -64:], expected[:, -64:])
 

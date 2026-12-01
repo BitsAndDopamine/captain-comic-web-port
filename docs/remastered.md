@@ -123,9 +123,10 @@ to a neighboring pose. All five use **one uniform scale**, rather than independe
 width/height fits, then share a grounded foot baseline and center anchor. Left
 poses are exact mirrors. The PLAYER's source envelope is 24×32 logical pixels. The
 adapter uniformly scales its draw to 90%, keeping the original center and foot
-baseline while reducing height from 32px to 28.8px. Width uses the same scale, so
-the illustration is not distorted. It never changes sprite metadata, collision
-probes or the camera's gameplay math.
+baseline while reducing height from 32px to 28.8px. Painted collision uses the same
+28.8px vertical body to avoid invisible head blocks in tight passages. Width uses
+the same scale, so the illustration is not distorted. Original retains its recovered
+32px body/probes; player sprite metadata and camera math are unchanged.
 
 The optional `overscan: 4` / `frameWidth: 16` metadata is restricted to PLAYER,
 PLAYER_DEATH, TELEPORT and WAND_SHIFT. Only the PLAYER gets the uniform 90% draw

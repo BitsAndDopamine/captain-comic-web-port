@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 import numpy as np
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -33,6 +34,60 @@ class MaterialTests(unittest.TestCase):
         for name, color in {'bulkhead': SLATE, 'silver frame': SILVER, 'blue planet': (40, 110, 210), 'green planet': (60, 175, 70),
                             'red planet': (210, 70, 40), 'orange crystal': (230, 120, 50), 'black': (0, 0, 0)}.items():
             self.assertFalse(PC.base_material(np.array([[(*color, 255)]], np.uint8))[0, 0], name)
+
+
+class BaseDamageTests(unittest.TestCase):
+    def test_export_overlay_copies_original_cracks_rubble_and_broken_block_marks(self):
+        level = json.loads((ROOT / 'web/assets/levels/BASE.json').read_text())
+        atlas = np.array(Image.open(ROOT / 'web/assets/tiles/BASE.png').convert('RGBA'))
+        base = np.full((640, 8192, 4), (30, 50, 60, 255), np.uint8)
+        outputs = {i: RS.overlay_base_damage(base, level, atlas, i) for i in (0, 2)}
+        for strip, row, col, tile_id in (
+            (0, 1, 112, 29), (0, 2, 112, 30),  # the long crack above the broken wall
+            (0, 3, 100, 32),                    # the passable fractured-wall rubble
+            (0, 3, 99, 62),                      # original cracked cyan block
+            (2, 1, 11, 29), (2, 2, 11, 30),
+            (2, 3, 7, 32), (2, 3, 11, 33), (2, 3, 22, 63),
+        ):
+            grid = np.asarray(level['strips'][strip]).reshape(10, 128)
+            self.assertEqual(grid[row, col], tile_id)
+            out = outputs[strip]
+            sx, sy = col * 64, row * 64
+            tile = atlas[(tile_id // 16) * 16:(tile_id // 16 + 1) * 16,
+                         (tile_id % 16) * 16:(tile_id % 16 + 1) * 16]
+            if tile_id in (29, 30):
+                black = np.all(tile[:, :, :3] == (0, 0, 0), axis=2)
+                white = np.all(tile[:, :, :3] == (255, 255, 255), axis=2)
+                padded = np.pad(black, 1)
+                adjacent = (padded[:-2, :-2] | padded[:-2, 1:-1] | padded[:-2, 2:]
+                            | padded[1:-1, :-2] | padded[1:-1, 2:]
+                            | padded[2:, :-2] | padded[2:, 1:-1] | padded[2:, 2:])
+                mask = black | (white & adjacent)
+                if tile_id == 30: mask[12] = black[12]
+            elif tile_id in (32, 33):
+                mask = np.any(tile[:, :, :3] != (170, 170, 170), axis=2)
+            else:
+                intact_id = 60 if tile_id == 62 else 61
+                intact = atlas[(intact_id // 16) * 16:(intact_id // 16 + 1) * 16,
+                               (intact_id % 16) * 16:(intact_id % 16 + 1) * 16]
+                mask = np.any(tile[:, :, :3] != intact[:, :, :3], axis=2)
+            mask4 = np.repeat(np.repeat(mask, 4, axis=0), 4, axis=1)
+            expected = np.repeat(np.repeat(tile, 4, axis=0), 4, axis=1)
+            actual = out[sy:sy + 64, sx:sx + 64]
+            np.testing.assert_array_equal(actual[mask4], expected[mask4])
+            self.assertTrue(np.all(actual[~mask4] == (30, 50, 60, 255)), 'the painted background stays intact')
+
+    def test_cyan_crumble_in_a_broken_base_wall_stays_passable(self):
+        grid = np.zeros((10, 128), np.uint8)
+        grid[3, 100] = 32   # Base0 x=1600,y=48: non-solid rubble below a wall crack.
+        level = {'w': 128, 'h': 10, 'strips': [grid.ravel().tolist()]}
+        tiles = {'solid': [int(i >= 60) for i in range(64)]}
+        scene = paint(160, 2048)
+        fill(scene, 100 * 16, 3 * 16, 16, 16, CYAN)
+        collision = PC.derive_collision(scene, level, tiles, 0, 'BASE')
+        self.assertFalse(any(x <= 100 * 16 < x + w and y <= 3 * 16 < y + h
+                             for x, y, w, h, _ in collision['solids']),
+                         'bright cyan rubble is decorative; its 16px opening remains traversable')
 
 
 class DoorTests(unittest.TestCase):

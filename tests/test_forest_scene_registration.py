@@ -11,7 +11,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from forest_scene_registration import ledge_bounds, register_ledges, register_wood, wood_components, wood_pixels
-from remastered_scenes import footholds
+from remastered_scenes import footholds, overlay_base_damage
 from remastered_scenes import assemble_panels
 from export_remastered_assets import resample
 from painted_collision import measure_wood
@@ -63,6 +63,10 @@ class ExportedObstacleTests(unittest.TestCase):
             with Image.open(ROOT / f'local-art/remastered/{folder}/{area}_{strip}_painted_panels.png') as image:
                 master = np.array(image.convert('RGBA'))
             expected, _ = assemble_panels(master, resample, strip, area)
+            if area == 'BASE':
+                level = json.loads((ROOT / 'web/assets/levels/BASE.json').read_text())
+                atlas = np.array(Image.open(ROOT / 'web/assets/tiles/BASE.png').convert('RGBA'))
+                expected = overlay_base_damage(expected, level, atlas, strip)
             np.testing.assert_array_equal(art, expected, f'No local warps, sky repairs, portal cuts or copied edge bands in strip {strip}')
 
     def test_collision_follows_painted_obstacles_instead_of_moving_them_to_old_tiles(self):

@@ -65,6 +65,13 @@ the old coarse 16px map. Rendering interpolates on every available browser frame
 without accelerating the simulation. Enemies/Wand receive a coarse occupancy view
 of this terrain.
 
+The painted Remastered player collision body is 28.8px tall, matching the uniformly
+90%-scaled drawing and its foot baseline. This lets it fit painted 30–31.75px
+clearances such as the long BASE-0 upper passage; the Original 32px body and its
+movement/oracle path remain unchanged. Fall death still uses the original 168px
+foot plane. Real low-clearance corridor regressions cover all three Base strips,
+guarding against reintroducing invisible head collisions.
+
 `Game.setPaintedScenes()` activates this only for a painted scene while Remastered
 is enabled. It handles mode changes without leaving the player inside a newly
 solid object, carries the variant across strip/door loads and new games, and

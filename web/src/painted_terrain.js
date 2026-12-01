@@ -1,5 +1,9 @@
 // Optional, art-first terrain. Never replaces or mutates the original map data.
 const EPS = 0.01;
+// Remastered's player draw uses a uniform 90% scale and keeps its foot baseline.
+// Match the painted-terrain body height to that rendered height; Original still
+// runs the recovered 16x32 DOS collision path in player.js.
+export const PAINTED_PLAYER_HEIGHT = 28.8;
 // Painted trunks can top the original map by a few pixels; let a full jump rise past the strip top.
 const HEADROOM = -48;
 function validApertureMask(mask, width, height) {
@@ -75,16 +79,17 @@ export class PaintedTerrain {
 
 export function paintedPlayerTick(player, input, world, cameraX, boots) {
   const terrain = world.paintedTerrain, v = player.vertical, c = v.config;
+  const bodyHeight = PAINTED_PLAYER_HEIGHT;
   // A Wand/respawn/skin change may have supplied an old-grid position. Resolve
   // it against the picture once necessary, without modifying any background.
-  if (terrain.overlaps(player.x, player.y + player.h - 32, player.w, 32)) {
-    const free = terrain.resolve(player.x, player.y + player.h - 32, player.w, 32);
-    player.x = Math.max(2, Math.min(2034, free.x)); player.y = free.y + 32 - player.h;
+  if (terrain.overlaps(player.x, player.y + player.h - bodyHeight, player.w, bodyHeight)) {
+    const free = terrain.resolve(player.x, player.y + player.h - bodyHeight, player.w, bodyHeight);
+    player.x = Math.max(2, Math.min(2034, free.x)); player.y = free.y + bodyHeight - player.h;
     const feet = player.y + player.h;
     v.airborne = terrain.support(player.x, player.w, feet - .02, feet + .02, feet) === null;
     v.velocity = 0; player.onGround = !v.airborne;
   }
-  const oldX = player.x - 2, oldY = player.y + player.h - 32;
+  const oldX = player.x - 2, oldY = player.y + player.h - bodyHeight;
   let x = oldX, y = oldY;
   player.cameraX = cameraX; player.pendingStrip = null; player.pose = 0;
   player.animationPhase = player.animationPhase % 3 + 1;
@@ -99,10 +104,10 @@ export function paintedPlayerTick(player, input, world, cameraX, boots) {
     const desired = Math.max(0, Math.min(2032, x + direction * 8));
     let stepY = y;
     if (!air) {
-      const top = terrain.support(desired + 2, 12, y + 24, y + 40, y + 32, true);
-      if (top !== null) stepY = top - 32;
+      const top = terrain.support(desired + 2, 12, y + bodyHeight - 8, y + bodyHeight + 8, y + bodyHeight, true);
+      if (top !== null) stepY = top - bodyHeight;
     }
-    const body = terrain.horizontal(x + 2, stepY + 4, 12, 28, desired - x) - 2;
+    const body = terrain.horizontal(x + 2, stepY + 4, 12, bodyHeight - 4, desired - x) - 2;
     if (Math.abs(body - x) < .01) { player.momentum = 0; return; }
     x = body; y = stepY; player.pose = player.animationPhase;
     const offset = (x - player.cameraX) / 8;
@@ -116,8 +121,8 @@ export function paintedPlayerTick(player, input, world, cameraX, boots) {
     player.momentum = 0;
     if (input.left) { player.momentum = -c.horizontalMomentumCap; move(-1, false); }
     if (input.right && !player.pendingStrip) { player.momentum = c.horizontalMomentumCap; move(1, false); }
-    const support = terrain.support(x + 2, 12, y + 24, y + 40, y + 32);
-    if (support !== null) y = support - 32;
+    const support = terrain.support(x + 2, 12, y + bodyHeight - 8, y + bodyHeight + 8, y + bodyHeight);
+    if (support !== null) y = support - bodyHeight;
     else { v.airborne = true; v.velocity = c.edgeFallInitialVerticalVelocity; v.boostCounter = 1; player.momentum = Math.sign(player.momentum) * c.edgeFallHorizontalMomentum; }
   } else {
     if (--v.boostCounter === 0) { v.boostCounter = 1; v.ceilingPush = 0; }
@@ -127,7 +132,7 @@ export function paintedPlayerTick(player, input, world, cameraX, boots) {
     // DOS order (0x18a4): vertical displacement first, then the horizontal drift. Stepping off a one-tile pit
     // therefore drops before the sideways step, and the far block's edge is never under the body to land on.
     const delta = (v.velocity >> 3) * 8;
-    const result = terrain.vertical(x + 2, y, 12, 32, delta);
+    const result = terrain.vertical(x + 2, y, 12, bodyHeight, delta);
     y = result.y;
     v.velocity = Math.min(c.verticalVelocityCap, v.velocity + (world.area === 'SPACE' ? c.spaceGravityPerTick : c.gravityPerTick));
     if (player.momentum < 0) { player.momentum++; move(-1, true); }
@@ -135,7 +140,8 @@ export function paintedPlayerTick(player, input, world, cameraX, boots) {
     if (result.hit) { if (delta >= 0) v.airborne = false; v.velocity = 0; v.ceilingPush = 0; }
     if (v.airborne) player.pose = 4;
   }
-  player.jumpQueued = false; player.x = x + 2; player.y = y + 32 - player.h;
-  player.vx = x - oldX; player.vy = v.velocity; player.onGround = !v.airborne; player.dead = y >= 136;
+  player.jumpQueued = false; player.x = x + 2; player.y = y + bodyHeight - player.h;
+  player.vx = x - oldX; player.vy = v.velocity; player.onGround = !v.airborne;
+  player.dead = y + bodyHeight >= 168; // Preserve the original foot-height death plane (sprite top 136 + 32px).
   if (player.pendingStrip) v.velocity = 0;
 }

@@ -1,5 +1,5 @@
 // Optional skin and art-first terrain; original images and map records stay intact.
-import { validPaintedCollision } from './painted_terrain.js?v=8-door-apertures';
+import { validPaintedCollision } from './painted_terrain.js?v=9-painted-clearance';
 import { clipDoorAperture } from './doors.js?v=8-door-apertures';
 export const REMASTERED_STORAGE_KEY = 'captain-comic.remastered.v1';
 export const REMASTERED_SCALE = 4;

@@ -311,7 +311,7 @@ def derive_collision(scene, level, tiles, strip_index, area='FOREST'):
     if area == 'CASTLE': return derive_lake_collision(scene, level, tiles, strip_index, 'CASTLE', castle_material, .7, 3, fill_mass=True, headroom=True)
     if area == 'SHED': return derive_lake_collision(scene, level, tiles, strip_index, 'SHED', shed_material, .7, 3, visible=.5, fill_mass=True, headroom=True)
     if area == 'CAVE': return derive_lake_collision(scene, level, tiles, strip_index, 'CAVE', cave_material, .7, 3, fill_mass=True)
-    if area == 'BASE': return derive_lake_collision(scene, level, tiles, strip_index, 'BASE', base_material, .7, 3, visible=.35, fill_mass=True)
+    if area == 'BASE': return derive_lake_collision(scene, level, tiles, strip_index, 'BASE', base_material, .7, 3, fill_mass=True)
     grid = np.array(level['strips'][strip_index]).reshape(level['h'], level['w'])
     floor = np.asarray(tiles['solid'], bool)[grid[-1]]
     supported_runs = [(a * 16 * SCALE, b * 16 * SCALE) for a, b in runs(floor)]

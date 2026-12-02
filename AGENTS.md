@@ -75,6 +75,9 @@
    See `docs/animation_modes.md` and `tests/test_animation.mjs`. Keep core Fireball
    tick/draw behavior original.
 - USER: the footer button text is "Slop remaster" (unfinished mode; ids/keys stay `remastered`).
+- USER VERSION RULE: the footer shows `1.4` beside GitHub. Bump its minor number once for every
+  subsequent repository change (next is `1.5`), and update the footer markup, accessible label,
+  cache-busting URLs and version regression together.
 - Remastered toggle: comic game art / cassette interface at4x, real1280x800 backing
   with unchanged320x200 logical coordinates. `remastered.js` intercepts image draws
   at the context boundary; do not swap game assets or resize sprite metadata.

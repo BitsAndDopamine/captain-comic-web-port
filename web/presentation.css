@@ -15,6 +15,11 @@ footer { position: relative; box-sizing: border-box; padding: 8px 8px 34px; gap:
 #repo-link:visited { color: #00a; }
 #repo-link:hover { color: #fff; }
 #repo-link:focus-visible { outline: 3px solid #ff5; outline-offset: 1px; }
+#footer-version {
+  position: absolute; z-index: 1201; right: 64px; bottom: 4px; display: inline-flex;
+  min-height: 24px; box-sizing: border-box; align-items: center; padding: 2px 6px;
+  color: #555; background: transparent; font: bold 12px monospace; white-space: nowrap;
+}
 button[data-icon]::before { content: attr(data-icon); display: inline-block; margin-inline-end: .42em; font-size: 1.05em; line-height: 1; text-transform: none; }
 button {
   appearance: none; -webkit-appearance: none; border: 3px solid; border-radius: 0;
@@ -116,6 +121,7 @@ body.remastered-page { background: #1d1e20; color: #dcdcd4; }
 #game-shell.remastered-mode #touch-controls button.is-held { background: #d7944e; color: #152c2d; }
 #game-shell.remastered-mode #repo-link,
 #game-shell.remastered-mode #repo-link:visited { color: #0a5; }
+#game-shell.remastered-mode #footer-version { color: #44534c; }
 #game-shell.remastered-mode #input-setup { background: #1d1e20; }
 #game-shell.remastered-mode #scores-screen { color: #f3cd85; }
 #game-shell.remastered-mode #score-entry { background: #11282a; }

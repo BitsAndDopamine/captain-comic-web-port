@@ -715,6 +715,7 @@ async function main() {
     document.getElementById('game-shell').classList.toggle('monochrome-mode', enabled);
     monochromeButton.setAttribute('aria-pressed', String(enabled));
     monochromeButton.textContent = `Monochrome: ${enabled ? 'on' : 'off'}`;
+    if (!startup.active && !menu.frozen && !inputSetup.active) canvas.focus();
   });
   debugButton.addEventListener('click', () => debugTools.open());
   remasteredButton.addEventListener('click', async () => {

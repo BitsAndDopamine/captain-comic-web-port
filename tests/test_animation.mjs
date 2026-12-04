@@ -161,8 +161,8 @@ test('the footer shows the version, monochrome toggle and Slop remaster button',
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   assert.match(html, /id="remastered-toggle"[^>]*data-icon="🫟"[^>]*>Slop remaster<\/button>/);
   assert.match(html, /id="monochrome-toggle"[^>]*aria-pressed="false"[^>]*>Monochrome: off<\/button>/);
-  assert.match(html, /<span id="footer-version" aria-label="Version 1\.5">1\.5<\/span>\s*<a id="repo-link"/,
-    'version 1.5 appears immediately beside the GitHub link');
+  assert.match(html, /<span id="footer-version" aria-label="Version 1\.6">1\.6<\/span>\s*<a id="repo-link"/,
+    'version 1.6 appears immediately beside the GitHub link');
   assert.match(html, /href="presentation\.css\?v=[^"]+"/, 'style URL is versioned so browsers refresh icon/link layout');
   assert.doesNotMatch(html, /animation-toggle|Animation: (Original|30 FPS)/);
   const hintStart = html.indexOf('id="game-hint"'), hintEnd = html.indexOf('</span>', hintStart);
@@ -176,6 +176,8 @@ test('the footer shows the version, monochrome toggle and Slop remaster button',
   assert.match(main, /'Slop remaster…'/); assert.match(main, /'Slop remaster unavailable'/);
   assert.match(main, /monochromeButton\.addEventListener\('click'/);
   assert.match(main, /classList\.toggle\('monochrome-mode', enabled\)/);
+  assert.match(main, /monochromeButton\.addEventListener\('click',[\s\S]*?if \(!startup\.active && !menu\.frozen && !inputSetup\.active\) canvas\.focus\(\);/,
+    'monochrome clicks restore game keyboard focus during active play');
   assert.doesNotMatch(main, /repoLink|repo-link\.hidden/);
   assert.doesNotMatch(main, /AnimationMode|animationMode|shouldDraw|captain-comic\.animation\.v1|30 FPS/);
   assert.match(main, /drawOpening\(now\);\s*requestAnimationFrame\(frame\);/);

@@ -157,11 +157,12 @@ test('higher render cadence retains artwork frames and HUD states at each origin
   }
 });
 
-test('the footer shows the version beside GitHub and keeps only the Slop remaster button', () => {
+test('the footer shows the version, monochrome toggle and Slop remaster button', () => {
   const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
   assert.match(html, /id="remastered-toggle"[^>]*data-icon="🫟"[^>]*>Slop remaster<\/button>/);
-  assert.match(html, /<span id="footer-version" aria-label="Version 1\.4">1\.4<\/span>\s*<a id="repo-link"/,
-    'version 1.4 appears immediately beside the GitHub link');
+  assert.match(html, /id="monochrome-toggle"[^>]*aria-pressed="false"[^>]*>Monochrome: off<\/button>/);
+  assert.match(html, /<span id="footer-version" aria-label="Version 1\.5">1\.5<\/span>\s*<a id="repo-link"/,
+    'version 1.5 appears immediately beside the GitHub link');
   assert.match(html, /href="presentation\.css\?v=[^"]+"/, 'style URL is versioned so browsers refresh icon/link layout');
   assert.doesNotMatch(html, /animation-toggle|Animation: (Original|30 FPS)/);
   const hintStart = html.indexOf('id="game-hint"'), hintEnd = html.indexOf('</span>', hintStart);
@@ -173,6 +174,8 @@ test('the footer shows the version beside GitHub and keeps only the Slop remaste
   for (const icon of ['♫', 'Ⅱ', '★', '↩', '▶', '⚙', '□', '☰']) assert.ok(html.includes(`data-icon="${icon}"`), `footer icon ${icon}`);
   const main = readFileSync(new URL('../web/src/main.js', import.meta.url), 'utf8');
   assert.match(main, /'Slop remaster…'/); assert.match(main, /'Slop remaster unavailable'/);
+  assert.match(main, /monochromeButton\.addEventListener\('click'/);
+  assert.match(main, /classList\.toggle\('monochrome-mode', enabled\)/);
   assert.doesNotMatch(main, /repoLink|repo-link\.hidden/);
   assert.doesNotMatch(main, /AnimationMode|animationMode|shouldDraw|captain-comic\.animation\.v1|30 FPS/);
   assert.match(main, /drawOpening\(now\);\s*requestAnimationFrame\(frame\);/);
@@ -183,6 +186,8 @@ test('the footer shows the version beside GitHub and keeps only the Slop remaste
     'repository link is pinned into the footer corner above fullscreen menus');
   assert.match(styles, /#footer-version\s*\{[^}]*position:\s*absolute[^}]*z-index:\s*1201/s,
     'version is pinned beside the GitHub link above fullscreen menus');
+  assert.match(styles, /#game-shell\.monochrome-mode #display[^}]*grayscale\(1\)/,
+    'monochrome filters the rendered game display rather than editing its images');
   assert.match(styles, /button\[data-icon\]::before\s*\{\s*content:\s*attr\(data-icon\)/);
   assert.match(styles, /#remastered-toggle\[aria-busy='true'\]::after/);
   assert.match(styles, /@keyframes remaster-loading-spin/);

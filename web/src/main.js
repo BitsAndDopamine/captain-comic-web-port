@@ -655,6 +655,7 @@ async function main() {
   const fullscreenButton = document.getElementById('fullscreen');
   const touchButton = document.getElementById('touch-toggle');
   const remasteredButton = document.getElementById('remastered-toggle');
+  const monochromeButton = document.getElementById('monochrome-toggle');
   const debugButton = document.getElementById('debug-tools-button');
   let storage = null;
   try { storage = window.localStorage; } catch { /* Private/blocked storage: keep scores in memory. */ }
@@ -708,6 +709,12 @@ async function main() {
   soundButton.addEventListener('click', () => {
     audio.setEnabled(!audio.enabled);
     audio.unlock();
+  });
+  monochromeButton.addEventListener('click', () => {
+    const enabled = monochromeButton.getAttribute('aria-pressed') !== 'true';
+    document.getElementById('game-shell').classList.toggle('monochrome-mode', enabled);
+    monochromeButton.setAttribute('aria-pressed', String(enabled));
+    monochromeButton.textContent = `Monochrome: ${enabled ? 'on' : 'off'}`;
   });
   debugButton.addEventListener('click', () => debugTools.open());
   remasteredButton.addEventListener('click', async () => {

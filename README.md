@@ -135,6 +135,9 @@ practice-only inventory, fireball capacity/energy and jump-to-door controls. **F
 grants Door Key, Boots, Teleport Wand, Lantern, Corkscrew and five Colas in one click. See
 [URL testing options](docs/testing_urls.md).
 
+The **Monochrome** footer toggle applies a grayscale display filter to the game screen only;
+it does not edit or replace image assets and leaves gameplay/collision unchanged.
+
 ## Repository layout and asset policy
 
 Included here: the web port's source, asset-export tools, tests and research
